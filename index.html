@@ -94,6 +94,11 @@ footer{padding:24px 0 28px}
 .ban img{display:block;width:100%;height:auto}.btns .ban{grid-column:1/-1;border:0;padding:0;background:none}
 .sub .ban{margin-bottom:14px}
 @media(max-width:720px){.ban img{aspect-ratio:8/5;object-fit:cover}}
+#agree{border:0;border-radius:12px;padding:28px;width:min(440px,calc(100% - 32px));color:var(--text);box-shadow:0 20px 60px #0e1b3855}
+#agree::backdrop{background:#0e1b3899}#agree p{margin:0 0 22px;font-size:17px}
+#agree div{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#agree button,#agree a{font-family:inherit;font-weight:700;font-size:16px;line-height:1.4;border-radius:6px;padding:13px 8px;text-align:center;cursor:pointer;border:1px solid var(--navy);background:#fff;color:var(--navy)}
+#agree a{background:var(--navy);color:#fff}
 </style>
 </head>
 <body>
@@ -107,6 +112,7 @@ footer{padding:24px 0 28px}
 <p>※ 금융투자업자가 아닌 유사투자자문업자로 개별적인 투자 상담과 자금 운용은 불가능하며, 원금 손실이 발생할 수 있고 그 손실은 투자자에게 귀속됩니다.</p>
 © 2026 금융레시피
 </div></footer>
+<dialog id="agree" aria-labelledby="agreeText"><p id="agreeText">문자를 보내시면 안내를 위한 휴대폰 번호 수집·이용에 동의하신 것으로 봅니다. (스카이언더원)</p><div><button type="button" id="agreeNo">취소</button><a id="agreeOk" href="sms:01059499537?&amp;body=%EB%B3%B5%EB%8D%A9%EC%9D%B4">확인하고 문자 보내기</a></div></dialog>
 <script>
 /* ===== 여기만 채우면 화면에 반영됩니다 ===== */
 const SITE={
@@ -141,7 +147,7 @@ calc:['🧮','수익률 계산기','수수료와 세금을 뺀 실제 손익을 
 proof:['📈','추천 기록',SITE.추천기록.length?'오른 종목과 내린 종목을 모두 공개합니다.':'텔레그램 채널에서 확인하실 수 있습니다.',proof],
 service:['🎁','무료로 드리는 것','금융레시피에서 무료로 이용하실 수 있습니다.',()=>`<div class="card links"><a href="#schedule">증시 일정<span>휴장일과 만기일</span></a><a href="#calc">수익률 계산기<span>수수료와 세금을 뺀 손익</span></a><a href="#value">싼가 비싼가<span>PER·PBR 계산</span></a><a href="#diag">종목 점검<span>여섯 가지 점검표</span></a></div>`],
 live:['▶️','유튜브','"주식으로 월급벌자" 유튜브 채널입니다.',()=>YT?`<div class="card links">${ext(esc(YT)+'/live','지금 라이브 보기','방송 중이 아니면 채널로 이동합니다')}${ext(esc(YT)+'/shorts','시황 영상 보기','장전 시황과 마감 시황')}${ext(esc(YT),'채널 바로가기','주식으로 월급벌자 전체 영상')}</div>`:wait('채널 주소를 등록하면 이곳에 연결됩니다.')],
-apply:['🚀',OPEN?'무료방 신청':'무료방 (준비 중)',OPEN?'문자로 신청하실 수 있습니다.':'궁금한 점은 문자 문의로 보내 주세요.',()=>OPEN?`<div class="card cta"><strong>010-5949-9537</strong>문자 내용에 "복덩이"라고 적어 보내 주세요.<br><a class="sms" href="${SMS}">문자로 신청하기</a><p class="note">문자를 보내시면 안내를 위한 휴대폰 번호 수집·이용에 동의하신 것으로 봅니다. (스카이언더원)</p></div>`:wait('')],
+apply:['🚀',OPEN?'무료방 신청':'무료방 (준비 중)',OPEN?'문자로 신청하실 수 있습니다.':'궁금한 점은 문자 문의로 보내 주세요.',()=>OPEN?`<div class="card cta"><strong>010-5949-9537</strong>문자 내용에 "복덩이"라고 적어 보내 주세요.<br><a class="sms" id="applyBtn" role="button" href="${SMS}">문자로 신청하기</a></div>`:wait('')],
 contact:['💬','문자 문의','궁금한 점은 문자로 보내 주세요.',()=>banner()+`<p class="lead">문자 창이 열리지 않으면 010-5949-9537로 "복덩이"라고 직접 보내 주세요.</p>`]};
 if(!OPEN)delete P.apply;
 const last=OPEN?'apply':'contact';
@@ -167,6 +173,9 @@ function show(){
  if($('ev'))$('ev').innerHTML=events(p?99:6);
  const f=run[p?k:'calc'];app.oninput=f||null;if(f)f();
  scrollTo(0,0)}
+app.addEventListener('click',e=>{if(e.target.closest('#applyBtn')){e.preventDefault();$('agree').showModal()}});
+$('agreeNo').onclick=()=>$('agree').close();
+$('agreeOk').onclick=()=>setTimeout(()=>$('agree').close(),300);
 addEventListener('hashchange',show);show();
 </script>
 </body>
