@@ -138,7 +138,9 @@ service:['🎁','무료로 드리는 것','금융레시피에서 무료로 이�
 live:['▶️','유튜브','금융레시피 유튜브 채널입니다.',()=>YT?`<div class="card links">${ext(esc(YT),'유튜브 채널 바로가기','영상 전체 보기')}</div>`:wait('채널 주소를 등록하면 이곳에 연결됩니다.')],
 apply:['🚀',OPEN?'무료방 신청':'무료방 (준비 중)',OPEN?'문자로 신청하실 수 있습니다.':'궁금한 점은 문자 문의로 보내 주세요.',()=>OPEN?`<div class="card cta"><strong>010-5949-9537</strong>문자 내용에 "복덩이"라고 적어 보내 주세요.<br><a class="sms" href="${SMS}">문자로 신청하기</a><p class="note">투자에는 원금 손실 위험이 있으며 수익은 보장되지 않습니다. 개별 투자 상담은 하지 않습니다.</p></div>`:wait('')],
 contact:['💬','문자 문의','궁금한 점은 문자로 보내 주세요.',()=>`<div class="card cta"><strong>010-5949-9537</strong>문자 내용에 "복덩이"라고 적어 보내 주세요.<br><a class="sms" href="${SMS}">문자 보내기</a></div>`]};
-document.getElementById('nav').innerHTML=[...Object.entries(P).filter(e=>e[0]!='apply'),['apply',P.apply]].map(([k,p])=>`<a href="#${k}"${k=='apply'?' class="pill"':''}>${p[1]}</a>`).join('');
+if(!OPEN)delete P.apply;
+const last=OPEN?'apply':'contact';
+document.getElementById('nav').innerHTML=[...Object.entries(P).filter(e=>e[0]!=last),[last,P[last]]].map(([k,p])=>`<a href="#${k}"${k==last?' class="pill"':''}>${p[1]}</a>`).join('');
 const app=document.getElementById('app'),$=i=>document.getElementById(i),v=i=>parseFloat($(i).value)||0,won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
 function events(n){
  const t=new Date();t.setHours(0,0,0,0);
@@ -157,7 +159,7 @@ function show(){
  document.title=p?p[1]+' | 금융레시피':'금융레시피';
  const tile=k=>`<a href="#${k}">${P[k][1]}<span>${P[k][2]}</span></a>`;
  if(p)app.innerHTML=`<div class="wrap page"><a class="back" href="#">← 홈으로</a><h2>${p[1]}</h2><p class="lead">${p[2]}</p><div class="sub"><div>${p[3]()}</div><aside class="side" aria-label="다른 메뉴">${Object.keys(P).filter(x=>x!=k).slice(0,8).map(tile).join('')}</aside></div></div>`;
- else app.innerHTML=`<section class="hero"><div class="wrap"><div><div class="tag">월급은 회사에서, <b>투자 공부는 금융레시피에서!</b></div><h1>금융레시피</h1><p class="lead">바쁜 직장인을 위한 증시 일정 · 투자 계산기 · 종목 점검</p><div class="btns">${OPEN?`<a href="#apply">무료방 신청</a><a href="#contact">문자 문의</a>`:`<a href="#contact">문자 문의</a><a href="#apply">${P.apply[1]}</a>`}</div></div><img class="logo" width="480" height="480" alt="금융레시피 로고" src="${LOGO}"></div></section><div class="wrap"><div class="menu">${['market','diag','schedule','thermo','value','proof','service','live'].map(tile).join('')}</div><div class="duo"><section class="card"><h3>다가오는 증시 일정</h3><div id="ev"></div></section>${P.calc[3]().replace('<div class="card">','<section class="card"><h3>수익률 계산기</h3>').replace(/<\/div>$/,'</section>')}</div>${P.market[3]().replace('class="card links"','class="links"')}</div><section class="band"><div class="wrap"><div>문자 내용에 "복덩이"라고 적어 보내 주세요.<strong>010-5949-9537</strong></div><a href="${SMS}">문자 보내기</a></div></section>`;
+ else app.innerHTML=`<section class="hero"><div class="wrap"><div><div class="tag">월급은 회사에서, <b>투자 공부는 금융레시피에서!</b></div><h1>금융레시피</h1><p class="lead">바쁜 직장인을 위한 증시 일정 · 투자 계산기 · 종목 점검</p><div class="btns">${OPEN?`<a href="#apply">무료방 신청</a><a href="#contact">문자 문의</a>`:`<a href="#contact" style="grid-column:1/-1">문자 문의</a>`}</div></div><img class="logo" width="480" height="480" alt="금융레시피 로고" src="${LOGO}"></div></section><div class="wrap"><div class="menu">${['market','diag','schedule','thermo','value','proof','service','live'].map(tile).join('')}</div><div class="duo"><section class="card"><h3>다가오는 증시 일정</h3><div id="ev"></div></section>${P.calc[3]().replace('<div class="card">','<section class="card"><h3>수익률 계산기</h3>').replace(/<\/div>$/,'</section>')}</div>${P.market[3]().replace('class="card links"','class="links"')}</div><section class="band"><div class="wrap"><div>문자 내용에 "복덩이"라고 적어 보내 주세요.<strong>010-5949-9537</strong></div><a href="${SMS}">문자 보내기</a></div></section>`;
  if($('ev'))$('ev').innerHTML=events(p?99:6);
  const f=run[p?k:'calc'];app.oninput=f||null;if(f)f();
  scrollTo(0,0)}
