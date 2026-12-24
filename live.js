@@ -41,7 +41,7 @@
   }
   function quotes(box, list) {
     var w = el('div', 'tradingview-widget-container gl-tv'), s = el('script');
-    w.append(el('div', 'tradingview-widget-container__widget'), s);
+    s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js';
     s.async = true;
     s.text = JSON.stringify({
       width: '100%', height: '100%', locale: 'kr', colorTheme: 'light', showSymbolLogo: true,
@@ -49,8 +49,8 @@
         return { name: g[0], symbols: g[1].map(function (x) { return { name: x[0], displayName: x[1] }; }) };
       })
     });
+    w.append(el('div', 'tradingview-widget-container__widget'), s);
     box.append(w);
-    s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js';
     note(box, '시세 제공: TradingView. 일부 시세는 늦게 표시될 수 있습니다.');
   }
   function korea(box) {
