@@ -4,6 +4,7 @@
   var MARKET = 'https://geumyungrecipe.github.io/market.json', data;
   var DAILY = 'https://geumyungrecipe.github.io/daily.json';
   var FEED = 'https://raw.githubusercontent.com/geumyungrecipe/geumyungrecipe.github.io/data/feed.json';
+  var SCHEDULE = 'https://geumyungrecipe.github.io/schedule.json';
   var NAVER = 'https://finance.naver.com/';
   var css = '.gl-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}'
     + '.gl-tabs button,.gl-tabs a{font-family:inherit;font-size:16px;font-weight:700;line-height:1.4;border:1px solid #d9d2c3;border-radius:4px;background:#fff;color:#0e1b38!important;padding:11px 18px;cursor:pointer;text-decoration:none!important}'
@@ -38,6 +39,9 @@
     + '.gl-cta{display:inline-block;background:#0e1b38;color:#fff!important;font-weight:700;border-radius:4px;padding:14px 28px;margin:4px 0 0}'
     + '.gl-bands{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin:0 0 26px}.gl-band{margin:0}.gl-band svg{height:120px}'
     + '.gl-band .gl-row strong{font-size:24px;color:#0e1b38}.gl-foot{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#5a6377;margin-top:6px}'
+    + '.gl-kind{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;border-radius:4px;padding:1px 7px;margin-right:8px;background:#edf0f6;color:#33415f}.gl-kind.earn{background:#f3ead6;color:#6b4c10}.gl-kind.price{background:#fbe9e6;color:#9c2b20}.gl-kind.rate{background:#e4edfb;color:#1d4f9e}'
+    + '.events small{white-space:nowrap;color:#5a6377}#menu-schedule .events{padding-left:0}'
+    + '.gl-more{display:block;width:100%;font:700 16px/1.4 "Noto Sans KR",sans-serif;border:1px solid #d9d2c3;border-radius:4px;background:#fff;color:#0e1b38;padding:12px;margin:14px 0 0;cursor:pointer}'
     + '@media(max-width:760px){.gl-tiles{grid-template-columns:1fr 1fr}}@media(max-width:560px){.gl-item{grid-template-columns:50px 1fr;padding:12px 14px}.gl-head{padding:12px 14px}}';
 
   function el(tag, cls, text) {
@@ -460,6 +464,67 @@
     open(/([a-z]+)$/.test(location.hash) ? RegExp.$1 : '');
     root.openTab = open;
   }
+  /* 증시 일정: 테마가 그린 휴장일·만기일에 schedule.json의 실적·물가·금리 일정을 섞습니다. 못 읽으면 원래 목록이 남습니다.
+     events는 [한국 날짜, 한국 시각, 종류, 내용], pending은 [종류, 내용, 1년 전 발표일, 이 날짜가 지나면 숨김]입니다. */
+  function plan() {
+    var page = document.querySelector('#menu-schedule ul.events'), KINDS = { base: '휴장·만기', earn: '실적', price: '물가', rate: '금리' };
+    if (!page) return;
+    load(SCHEDULE).then(function (d) {
+      if (!d || !d.events) return;
+      var day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), kind = '', all = false;
+      var rows = [].map.call(page.children, function (li) { return [li.children[0].dateTime, '', 'base', li.children[1].textContent]; })
+        .concat(d.events).filter(function (e) { return e[0] >= day; })
+        .sort(function (a, b) { return a[0] + a[1] < b[0] + b[1] ? -1 : a[0] + a[1] > b[0] + b[1] ? 1 : 0; });
+      var wait = (d.pending || []).filter(function (p) { return p[3] >= day; });
+      var ymd = function (t) { return +t.slice(0, 4) + '. ' + +t.slice(5, 7) + '. ' + +t.slice(8) + '.'; };
+      function tag(k) { return el('span', 'gl-kind ' + k, KINDS[k]); }
+      function fill(ul, list) {
+        ul.replaceChildren.apply(ul, list.map(function (e) {
+          var li = el('li'), t = el('time', '', ymd(e[0]).slice(2) + ' (' + '일월화수목금토'.charAt(new Date(e[0] + 'T00:00:00Z').getUTCDay()) + ')'), s = el('span');
+          t.dateTime = e[0];
+          s.append(tag(e[2]), ' ' + e[3] + (e[1] ? ' ' + e[1] : ''));
+          li.append(t, s);
+          return li;
+        }));
+      }
+      document.querySelectorAll('ul.events').forEach(function (ul) {
+        if (ul !== page) fill(ul, rows.slice(0, +ul.dataset.limit || rows.length));
+      });
+
+      var tabs = el('div', 'gl-tabs'), more = el('button', 'gl-more', '이후 일정 모두 보기'), later = el('div'), list = el('ul', 'events');
+      function draw() {
+        var hit = function (k) { return !kind || k === kind; }, shown = rows.filter(function (e) { return hit(e[2]); }), left = wait.filter(function (p) { return hit(p[0]); });
+        fill(page, all ? shown : shown.slice(0, 15));
+        more.style.display = all || shown.length <= 15 ? 'none' : '';
+        later.style.display = left.length ? '' : 'none';
+        list.replaceChildren.apply(list, left.map(function (p) {
+          var li = el('li'), s = el('span');
+          s.append(tag(p[0]), ' ' + p[1]);
+          if (p[2]) s.append(' ', el('small', '', '(1년 전 발표 ' + ymd(p[2]) + ')'));
+          li.append(el('time', '', '날짜 미정'), s);
+          return li;
+        }));
+        [].forEach.call(tabs.children, function (b) { b.setAttribute('aria-pressed', b.value === kind); });
+      }
+      [['', '전체']].concat(Object.keys(KINDS).map(function (k) { return [k, KINDS[k]]; })).forEach(function (k) {
+        var b = el('button', '', k[1]);
+        b.type = 'button';
+        b.value = k[0];
+        b.onclick = function () { kind = k[0]; all = false; draw(); };
+        tabs.append(b);
+      });
+      more.type = 'button';
+      more.onclick = function () { all = true; draw(); };
+      later.append(el('h2', '', '아직 날짜가 발표되지 않은 일정'), list);
+      page.before(tabs);
+      page.after(more);
+      page.parentNode.after(later);
+      note(later.parentNode, '날짜와 시각은 한국 시간이며 ' + ymd(d.checked) + ' 확인 기준입니다. 발표 기관이나 회사 사정으로 바뀔 수 있습니다. 1년 전 발표일은 현지 날짜입니다. 자료: 한국은행, 국가데이터처, 미국 연방준비제도, 미국 노동통계국, 미국 경제분석국, 각 회사 공지.');
+      var lead = document.querySelector('#menu-schedule .page-head p');
+      if (lead) lead.textContent = '휴장일과 만기일, 주요 기업 실적, 물가지표, 금리 결정을 한곳에서 확인하세요.';
+      draw();
+    });
+  }
   /* 숨은 화면은 건너뜁니다. 화면이 바뀌면 grLive()를 다시 부릅니다. */
   window.grLive = function () {
     document.querySelectorAll('[data-live]').forEach(function (r) {
@@ -468,4 +533,5 @@
   };
   document.head.append(el('style', '', css));
   window.grLive();
+  plan();
 })();
