@@ -22,12 +22,18 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python3 scripts/update_market.py
+      - name: 지수·수급·밸류에이션·수출 자료
+        if: always()
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          ECOS_KEY: ${{ secrets.ECOS_KEY }}
+        run: python3 scripts/update_daily.py
       - name: 바뀌었으면 저장하고 사이트 다시 게시
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [ -f market.json ] || exit 0
-          git add market.json
+          git add --ignore-errors market.json daily.json
           git diff --cached --quiet && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
