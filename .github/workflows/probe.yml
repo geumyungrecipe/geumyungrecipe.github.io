@@ -7,4 +7,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - env: {K: "${{ secrets.DATA_GO_KR_KEY }}"}
-        run: python3 probe.py
+        run: ECOS_KEY=sample DATA_GO_KR_KEY="$K" python3 probe.py; echo "@@FILE $(base64 -w0 daily.json)"
