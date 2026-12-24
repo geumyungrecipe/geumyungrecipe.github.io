@@ -403,6 +403,7 @@ body#layout .ad-store{display:block}
   }
 
   function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+  function heat(r) { return r >= 70 ? '뜨거움' : r >= 55 ? '따뜻함' : r > 45 ? '보통' : r > 30 ? '서늘함' : '차가움'; }
   var tools = {
     calc: function (v) {
       var buy = v('b') * v('q'), sell = v('s') * v('q');
@@ -418,7 +419,7 @@ body#layout .ad-store{display:block}
       if (u + d <= 0) return ['종목 수를 넣어 주세요.', ''];
       var r = u / (u + d) * 100;
       form.querySelector('.gauge i').style.left = r + '%';
-      return [r >= 70 ? '뜨거움' : r >= 55 ? '따뜻함' : r > 45 ? '보통' : r > 30 ? '서늘함' : '차가움', '상승 비율 ' + r.toFixed(0) + '%'];
+      return [heat(r), '상승 비율 ' + r.toFixed(0) + '%'];
     },
     check: function (v, form) {
       var all = form.querySelectorAll('input').length, n = form.querySelectorAll('input:checked').length;
@@ -437,6 +438,32 @@ body#layout .ad-store{display:block}
     form.addEventListener('submit', function (e) { e.preventDefault(); });
     run();
   });
+
+  /* 매일 자동으로 바뀌는 시장 체온계. 자료를 못 받으면 직접 입력하는 체온계가 그대로 나옵니다. */
+  var thermo = document.querySelector('form[data-tool="thermo"]');
+  if (thermo && window.fetch) fetch('https://geumyungrecipe.github.io/market.json', { cache: 'no-cache' }).then(function (r) {
+    return r.ok ? r.json() : null;
+  }).then(function (m) {
+    if (!m) return;
+    var box = document.createElement('div'), title = document.createElement('h2'), src = document.createElement('p');
+    box.className = 'tool';
+    title.textContent = new Date(m.date + 'T00:00:00').toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) + ' 마감 기준';
+    box.append(title);
+    [['코스피', m.markets.KOSPI], ['코스닥', m.markets.KOSDAQ]].forEach(function (x) {
+      var d = x[1], r = d.up / (d.up + d.down) * 100;
+      var gauge = document.createElement('div'), pin = document.createElement('i'), out = document.createElement('output'), big = document.createElement('strong');
+      gauge.className = 'gauge';
+      pin.style.left = r + '%';
+      gauge.append(pin);
+      big.textContent = x[0] + ' ' + heat(r);
+      out.append(big, '상승 비율 ' + r.toFixed(0) + '%\n상승 ' + d.up + ' · 하락 ' + d.down + ' · 보합 ' + d.flat);
+      box.append(gauge, out);
+    });
+    src.className = 'note';
+    src.textContent = '출처: 금융위원회 주식시세정보(공공데이터포털)';
+    box.append(src);
+    thermo.replaceWith(box);
+  }).catch(function () {});
 
   /* ===== 휴장일과 기타 일정: 여기에 줄을 더하면 됩니다 ===== */
   var HOLIDAYS = [
