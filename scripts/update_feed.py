@@ -94,9 +94,9 @@ def main():
         try:
             known = {same(i) for i in items.values()}
             items.update((i['u'], i) for i in kind() if same(i) not in known)
-        except Exception as e:  # 둘 다 못 읽으면 기준 시각을 바꾸지 않습니다.
-            print(f'::error::KIND: {type(e).__name__}')
-            return 1
+        except Exception as e:  # 둘 다 못 읽으면 앞서 모은 자료와 기준 시각을 그대로 둡니다.
+            print(f"::warning::KIND: {type(e).__name__} {getattr(e, 'code', '')}")
+            return 0 if items else 1
     try:
         items.update((i['u'], i) for i in bok())
     except Exception as e:
