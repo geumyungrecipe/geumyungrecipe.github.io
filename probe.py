@@ -1,20 +1,16 @@
-import os,urllib.request,urllib.parse,concurrent.futures as c
-K=urllib.parse.quote(urllib.parse.unquote(os.environ['K'].strip()),safe='')
-U={
-'dart':'https://dart.fss.or.kr/api/todayRSS.xml',
-'kind':'https://kind.krx.co.kr/disclosure/rsstodaydistribute.do?method=searchRssTodayDistribute&repIsuSrtCd=&mktTpCd=0&searchCorpName=&currentPageSize=50',
-'korea_fsc':'https://www.korea.kr/rss/dept_fsc.xml','korea_moef':'https://www.korea.kr/rss/dept_moef.xml','korea_motie':'https://www.korea.kr/rss/dept_motie.xml','korea_policy':'https://www.korea.kr/rss/policy.xml','korea_press':'https://www.korea.kr/rss/pressrelease.xml',
-'fsc':'http://www.fsc.go.kr/about/fsc_bbs_rss/?fid=0111','bok':'https://www.bok.or.kr/portal/bbs/P0000559/news.rss?menuNo=200690',
-'fss':'https://www.fss.or.kr/fss/kr/rss/rss.xml',
-'idx':'https://apis.data.go.kr/1160100/service/GetMarketIndexInfoService/getStockMarketIndex?serviceKey='+K+'&resultType=json&numOfRows=3&idxNm='+urllib.parse.quote('코스피'),
-'idx3':'https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V3/getStockMarketIndex_V3?serviceKey='+K+'&resultType=json&numOfRows=3',
-'upbit':'https://api.upbit.com/v1/ticker?markets=KRW-BTC,KRW-ETH',
-}
-def g(i):
-    n,u=i
-    try:
-        r=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25);b=r.read()
-        return n,r.status,r.headers.get('content-type'),len(b),b[:1800].decode('utf-8','replace')
-    except Exception as e: return n,type(e).__name__,getattr(e,'code',''),str(getattr(e,'reason',''))[:80]
-with c.ThreadPoolExecutor(8) as p:
-    for r in p.map(g,U.items()): print('=====',*[str(x).replace(K,'***') for x in r],flush=True)
+import json,urllib.request,concurrent.futures as c
+B='https://ecos.bok.or.kr/api/'
+def g(p):
+    try: return p,urllib.request.urlopen(urllib.request.Request(B+p,headers={'User-Agent':'Mozilla/5.0'}),timeout=30).read().decode()
+    except Exception as e: return p,repr(e)[:200]
+P=[f'StatisticItemList/sample/json/kr/{s}/{s+9}/{t}' for t in('802Y001','901Y014') for s in(1,11,21)]
+P+=[f'StatisticTableList/sample/json/kr/{s}/{s+9}' for s in range(1,900,10)]
+with c.ThreadPoolExecutor(6) as ex:
+    for p,t in ex.map(g,P):
+        try:
+            d=json.loads(t);k=list(d)[0]
+            if 'row' not in d[k]: print('@@',p,t[:150]);continue
+            for r in d[k]['row']:
+                n=r.get('STAT_NAME','')+' '+str(r.get('ITEM_NAME',''))
+                if 'Item' in p or any(w in n for w in('주식','주가','수출','PER','증권시장','순매수','예탁')): print('@@',p.split('/')[0][9:13],r.get('STAT_CODE'),r.get('CYCLE'),n,r.get('ITEM_CODE'),r.get('START_TIME'),r.get('END_TIME'),r.get('SRCH_YN'))
+        except Exception as e: print('@@',p,t[:150])
