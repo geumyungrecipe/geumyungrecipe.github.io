@@ -33,6 +33,7 @@
     + '.gl-feed{padding:0;overflow:hidden}.gl-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;background:#0e1b38;color:#fff}.gl-head h3{color:#fff;margin:0}'
     + '.gl-head small{font-size:13px;color:#cfd6e6}.gl-head button{font:700 13px/1.4 "Noto Sans KR",sans-serif;color:#fff;background:none;border:1px solid #7f8ba8;border-radius:4px;padding:5px 12px;cursor:pointer;white-space:nowrap}'
     + '.gl-roll{height:460px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}'
+    + '.gl-fill,.gl-fill .gl-feed{height:100%}.gl-fill .gl-feed{display:flex;flex-direction:column;border:0;border-radius:0;margin:0}.gl-fill .gl-roll{flex:1 0 460px;height:0}'
     + '.gl-item{display:grid!important;grid-template-columns:62px 1fr;gap:12px;padding:12px 20px;border-bottom:1px solid #eee8db;font-size:16px;line-height:1.55}.gl-item:hover{background:#faf7f0}'
     + '.gl-item time{color:#8a6420;font-weight:700;font-variant-numeric:tabular-nums}.gl-item b{display:block}.gl-item b small{font-weight:400;color:#5a6377}.gl-item span span{color:#3b455c;font-size:15px}'
     + '.gl-item.new{background:#fdf6e3}.gl-item i{font-style:normal;font-size:12px;font-weight:700;color:#c62f2f;margin-left:6px}'
@@ -298,30 +299,14 @@
     a.append(el('time', '', i.t.slice(11, 16)), s);
     return a;
   }
-  function flash(root) {
-    var warn = box(root, '🚨 새 공시와 발표를 올라오는 대로 모읍니다', '', 'gl-alert');
-    warn.append(el('p', '', '코스피·코스닥 상장사의 공시와 한국은행 발표입니다. 📌 표시는 계약, 증자, 실적, 거래정지처럼 주가에 영향을 줄 수 있는 공시입니다.'));
-    var three = el('div', 'gl-three'), feed = el('section', 'gl-box gl-feed'), bar = el('div', 'gl-head'), text = el('div'), when = el('small', '', '불러오는 중'), stop = el('button', '', '멈춤'), roll = el('div', 'gl-roll');
-    root.append(three, feed);
-    var us = box(three, '🌅 미국 증시', '마지막 시세'), mid = box(three, '🚨 주요 공시', ''), end = box(three, '🌇 마감 시황', '');
-    widget(us, 'market-overview', { width: '100%', height: 260, locale: 'kr', colorTheme: 'light', isTransparent: true, showSymbolLogo: false, showChart: false, dateRange: '1D',
-      tabs: [{ title: '미국', symbols: [{ s: 'FOREXCOM:DJI', d: '다우' }, { s: 'FOREXCOM:SPXUSD', d: 'S&P 500' }, { s: 'FOREXCOM:NSXUSD', d: '나스닥 100' }] }] });
-    var midList = el('div', 'gl-lines'), endList = el('div', 'gl-lines');
-    mid.append(midList); end.append(endList);
+  /* 위로 올라가는 공시·발표 목록. 가장 빠른 시황과 블로그 첫 화면이 함께 씁니다. */
+  function rolling(parent, onRows) {
+    var feed = el('section', 'gl-box gl-feed'), bar = el('div', 'gl-head'), text = el('div'), when = el('small', '', '불러오는 중'), stop = el('button', '', '멈춤'), roll = el('div', 'gl-roll');
+    parent.append(feed);
     stop.type = 'button';
     text.append(el('h3', '', '⚡ 공시·발표 모아보기'), when);
     bar.append(text, stop);
     feed.append(bar, roll);
-
-    data = data || load(MARKET);
-    Promise.all([load(DAILY), data]).then(function (all) {
-      var d = all[0], m = all[1];
-      if (d && d.market) endList.append(el('p', '', summary(d)));
-      if (d && d.stocks) endList.append(el('p', '', Object.keys(d.stocks).map(function (n) { var a = last(d.stocks[n]); return n + ' ' + fix(a[1], 0) + '원 (' + pct(a[2]) + ')'; }).join(' · ')));
-      if (m) endList.append(el('p', '', '코스피 상승 ' + +m.markets.KOSPI.up + ' · 하락 ' + +m.markets.KOSPI.down + ', 코스닥 상승 ' + +m.markets.KOSDAQ.up + ' · 하락 ' + +m.markets.KOSDAQ.down));
-      if (m && m.top) endList.append(el('p', '', '상승 상위: ' + m.top.KOSPI.rise.concat(m.top.KOSDAQ.rise).sort(function (a, b) { return b[2] - a[2]; }).slice(0, 4).map(function (x) { return x[0] + ' ' + pct(x[2]); }).join(' · ')));
-      if (m) end.querySelector('h3').append(' ', el('small', '', +m.date.slice(5, 7) + '/' + +m.date.slice(8)));
-    });
 
     /* 목록을 두 벌 이어 붙여 끝에 닿으면 처음으로 돌아갑니다. 마우스를 올리거나 직접 밀면 잠시 멈춥니다. */
     var seen = {}, first = true, stamp = '', half = 0, hold = 0, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, over = false, at = 0;
@@ -345,15 +330,7 @@
       half = lists[1].offsetTop - lists[0].offsetTop;
       roll.scrollTop = at = 0;
       hold = Date.now() + 2500;
-      var main = rows.filter(function (i) { return i.k; });
-      mid.querySelector('h3').replaceChildren('🚨 주요 공시 ', el('small', '', +day.slice(5, 7) + '/' + +day.slice(8) + ' ' + main.length + '건'));
-      midList.replaceChildren();
-      main.slice(0, 4).forEach(function (i) {
-        var p = el('p'), a = el('a', '', i.t.slice(11, 16) + ' ' + i.c + ' ' + i.x);
-        a.href = i.u; a.target = '_blank'; a.rel = 'noopener';
-        p.append(a);
-        midList.append(p);
-      });
+      if (onRows) onRows(rows, day);
     }
     function read() {
       if (document.hidden) return;
@@ -386,6 +363,39 @@
     read();
     setInterval(read, 60000);
     document.addEventListener('visibilitychange', read);
+  }
+  function flash(root) {
+    var warn = box(root, '🚨 새 공시와 발표를 올라오는 대로 모읍니다', '', 'gl-alert');
+    warn.append(el('p', '', '코스피·코스닥 상장사의 공시와 한국은행 발표입니다. 📌 표시는 계약, 증자, 실적, 거래정지처럼 주가에 영향을 줄 수 있는 공시입니다.'));
+    var three = el('div', 'gl-three');
+    root.append(three);
+    var us = box(three, '🌅 미국 증시', '마지막 시세'), mid = box(three, '🚨 주요 공시', ''), end = box(three, '🌇 마감 시황', '');
+    widget(us, 'market-overview', { width: '100%', height: 260, locale: 'kr', colorTheme: 'light', isTransparent: true, showSymbolLogo: false, showChart: false, dateRange: '1D',
+      tabs: [{ title: '미국', symbols: [{ s: 'FOREXCOM:DJI', d: '다우' }, { s: 'FOREXCOM:SPXUSD', d: 'S&P 500' }, { s: 'FOREXCOM:NSXUSD', d: '나스닥 100' }] }] });
+    var midList = el('div', 'gl-lines'), endList = el('div', 'gl-lines');
+    mid.append(midList); end.append(endList);
+    rolling(root, function (rows, day) {
+      var main = rows.filter(function (i) { return i.k; });
+      mid.querySelector('h3').replaceChildren('🚨 주요 공시 ', el('small', '', +day.slice(5, 7) + '/' + +day.slice(8) + ' ' + main.length + '건'));
+      midList.replaceChildren();
+      main.slice(0, 4).forEach(function (i) {
+        var p = el('p'), a = el('a', '', i.t.slice(11, 16) + ' ' + i.c + ' ' + i.x);
+        a.href = i.u; a.target = '_blank'; a.rel = 'noopener';
+        p.append(a);
+        midList.append(p);
+      });
+    });
+
+    data = data || load(MARKET);
+    Promise.all([load(DAILY), data]).then(function (all) {
+      var d = all[0], m = all[1];
+      if (d && d.market) endList.append(el('p', '', summary(d)));
+      if (d && d.stocks) endList.append(el('p', '', Object.keys(d.stocks).map(function (n) { var a = last(d.stocks[n]); return n + ' ' + fix(a[1], 0) + '원 (' + pct(a[2]) + ')'; }).join(' · ')));
+      if (m) endList.append(el('p', '', '코스피 상승 ' + +m.markets.KOSPI.up + ' · 하락 ' + +m.markets.KOSPI.down + ', 코스닥 상승 ' + +m.markets.KOSDAQ.up + ' · 하락 ' + +m.markets.KOSDAQ.down));
+      if (m && m.top) endList.append(el('p', '', '상승 상위: ' + m.top.KOSPI.rise.concat(m.top.KOSDAQ.rise).sort(function (a, b) { return b[2] - a[2]; }).slice(0, 4).map(function (x) { return x[0] + ' ' + pct(x[2]); }).join(' · ')));
+      if (m) end.querySelector('h3').append(' ', el('small', '', +m.date.slice(5, 7) + '/' + +m.date.slice(8)));
+    });
+
     cta(root);
     note(root, '자료: 금융감독원 전자공시시스템(DART) 최근공시, 한국은행 보도자료, 한국은행 경제통계시스템, 금융위원회 주식시세정보, TradingView.');
   }
@@ -422,7 +432,7 @@
       note(root, '자료: 한국은행 경제통계시스템. 점선은 10년 평균, 옅은 띠는 평균 ±1 표준편차입니다. 배당수익률은 높을수록 주가가 싼 편입니다. 수출 지수는 달러 수출금액을 지수로 나타낸 값입니다.');
     });
   }
-  var PAGES = { today: today, flash: flash, value: value };
+  var PAGES = { today: today, flash: flash, value: value, feed: function (root) { root.classList.add('gl-fill'); rolling(root); } };
 
   function build(root) {
     var page = PAGES[root.dataset.live];
