@@ -20,14 +20,14 @@
     + '.gl-box{border:1px solid #e6dfd0;border-radius:10px;background:#fff;padding:18px 20px;margin:0 0 14px}'
     + '.gl-box h3,.gl-sec{font-size:18px;color:#0e1b38;margin:0 0 10px}.gl-box h3 small,.gl-sec small,.gl-tile small{font:400 13px/1.5 "Noto Sans KR",sans-serif;color:#5a6377;letter-spacing:0}'
     + '.gl-key{border-color:#c9a04e;background:#fdfaf3}.gl-key b{display:block;color:#8a6420;font-size:14px}.gl-key p{font-weight:700;font-size:18px}'
-    + '.gl-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin:0 0 14px}'
+    + '.gl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}'
     + '.gl-tile{border:1px solid #e6dfd0;border-radius:10px;background:#fff;padding:14px;min-width:0;overflow:hidden}.gl-tile b{display:block;font-size:15px;color:#0e1b38}.gl-tile small{display:block}'
     + '.gl-tile strong{display:block;font-size:21px;line-height:1.4;font-variant-numeric:tabular-nums;color:#0e1b38}.gl-tile em{display:block;font-style:normal;font-weight:700;font-size:15px}'
     + '.gl-tile svg,.gl-band svg{display:block;width:100%;height:44px;margin-top:6px}.gl-tile.tv{padding:0;height:178px}'
     + '.gl-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px}.gl-row b{font-weight:700}'
     + '.gl-chips{display:flex;flex-wrap:wrap;gap:8px}.gl-chips span{border:1px solid #e6dfd0;border-radius:8px;padding:8px 12px;font-size:14px}.gl-chips b{display:block}'
     + '.gl-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:0 0 14px}.gl-three .gl-box{margin:0}'
-    + '.gl-lines p{padding:7px 0;border-bottom:1px solid #eee8db;font-size:15px;line-height:1.6}.gl-lines p:last-child{border:0}'
+    + '.gl-lines p{padding:7px 0;border-bottom:1px solid #eee8db;font-size:15px;line-height:1.6}.gl-lines p:last-child{border:0}.gl-lines a{color:inherit!important;text-decoration:none!important}.gl-lines a:hover{color:#8a6420!important}'
     + '.gl-alert{border-color:#e3b5ae;background:#fdf4f2}.gl-alert h3{margin:0 0 4px}'
     + '.gl-feed{padding:0;overflow:hidden}.gl-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;background:#0e1b38;color:#fff}.gl-head h3{color:#fff;margin:0}'
     + '.gl-head small{font-size:13px;color:#cfd6e6}.gl-head button{font:700 13px/1.4 "Noto Sans KR",sans-serif;color:#fff;background:none;border:1px solid #7f8ba8;border-radius:4px;padding:5px 12px;cursor:pointer;white-space:nowrap}'
@@ -38,7 +38,7 @@
     + '.gl-cta{display:inline-block;background:#0e1b38;color:#fff!important;font-weight:700;border-radius:4px;padding:14px 28px;margin:4px 0 0}'
     + '.gl-bands{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin:0 0 26px}.gl-band{margin:0}.gl-band svg{height:120px}'
     + '.gl-band .gl-row strong{font-size:24px;color:#0e1b38}.gl-foot{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#5a6377;margin-top:6px}'
-    + '@media(max-width:560px){.gl-tiles{grid-template-columns:1fr 1fr}.gl-item{grid-template-columns:50px 1fr;padding:12px 14px}.gl-head{padding:12px 14px}}';
+    + '@media(max-width:760px){.gl-tiles{grid-template-columns:1fr 1fr}}@media(max-width:560px){.gl-item{grid-template-columns:50px 1fr;padding:12px 14px}.gl-head{padding:12px 14px}}';
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -233,7 +233,7 @@
         tiles.append(t);
         widget(t, 'mini-symbol-overview', { symbol: x[0], width: '100%', height: 178, locale: 'kr', dateRange: '1D', colorTheme: 'light', isTransparent: true, autosize: false, noTimeScale: true });
       });
-      var btc = tile(tiles, '비트코인', '업비트', '-', 0);
+      var coins = [tile(tiles, '비트코인', '업비트', '-', 0), tile(tiles, '이더리움', '업비트', '-', 0)];
 
       if (m && m.top) {
         var up = box(rest, '🎯 많이 오른 종목', +m.date.slice(5, 7) + '/' + +m.date.slice(8) + ' 마감, 코스피·코스닥 상승률 상위'), chips = el('div', 'gl-chips');
@@ -255,15 +255,23 @@
       var tv = el('div');
       rest.append(tv);
       quotes(tv, [['미국 지수', [['FOREXCOM:DJI', '다우'], ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', '나스닥 100']]],
-        ['환율·원자재', [['FX_IDC:USDKRW', '원/달러 환율'], ['OANDA:XAUUSD', '금(온스)'], ['TVC:USOIL', 'WTI 유가']]],
-        ['코인', [['UPBIT:ETHKRW', '이더리움(업비트)']]]]);
+        ['환율·원자재', [['FX_IDC:USDKRW', '원/달러 환율'], ['OANDA:XAUUSD', '금(온스)'], ['TVC:USOIL', 'WTI 유가']]]]);
       tv.style.marginBottom = '14px';
       coin(function (rows, at) {
-        var x = rows[0];
-        btc.children[1].textContent = '업비트 ' + at + ' · 09시 대비';
-        btc.children[2].textContent = fix(x.trade_price / 1e4, 0) + '만원';
-        btc.children[3].textContent = pct(x.signed_change_rate * 100);
-        btc.children[3].className = tone(x.signed_change_rate);
+        rows.forEach(function (x, n) {
+          var c = coins[n].children, rate = x.signed_change_rate;
+          c[1].textContent = '업비트 ' + at + ' · 09시 대비';
+          c[2].textContent = n ? fix(x.trade_price, 0) + '원' : fix(x.trade_price / 1e4, 0) + '만원';
+          c[3].textContent = pct(rate * 100);
+          c[3].className = tone(rate);
+        });
+      });
+      ['KRW-BTC', 'KRW-ETH'].forEach(function (name, n) {
+        setTimeout(function () {
+          load('https://api.upbit.com/v1/candles/days?count=30&market=' + name).then(function (a) {
+            if (a && a.length > 1) coins[n].append(line(a.reverse().map(function (x) { return x.trade_price; }), a[a.length - 1].change_rate < 0 ? '#2560bd' : '#c62f2f'));
+          });
+        }, 11000 * n + 1500);
       });
 
       var plan = box(rest, '증시 일정과 실적'), list = el('div', 'gl-lines'), src = document.querySelectorAll('#menu-schedule .events li');
@@ -276,7 +284,7 @@
       });
       plan.append(list);
       cta(rest);
-      note(rest, '자료: 한국은행 경제통계시스템(지수·외국인 수급·거래대금), 금융위원회 주식시세정보(종목), TradingView(미국·환율·원자재·코인), 업비트(비트코인), 금융감독원 전자공시(실적).');
+      note(rest, '자료: 한국은행 경제통계시스템(지수·외국인 수급·거래대금), 금융위원회 주식시세정보(종목), TradingView(미국·환율·원자재), 업비트(코인), 금융감독원 전자공시(실적). 작은 그래프는 최근 한 달 흐름이고, 엔비디아와 마이크론은 하루 흐름입니다.');
     });
   }
 
@@ -295,8 +303,8 @@
     var three = el('div', 'gl-three'), feed = el('section', 'gl-box gl-feed'), bar = el('div', 'gl-head'), text = el('div'), when = el('small', '', '불러오는 중'), stop = el('button', '', '멈춤'), roll = el('div', 'gl-roll');
     root.append(three, feed);
     var us = box(three, '🌅 미국 증시', '마지막 시세'), mid = box(three, '🚨 주요 공시', ''), end = box(three, '🌇 마감 시황', '');
-    widget(us, 'market-quotes', { width: '100%', height: 190, locale: 'kr', colorTheme: 'light', isTransparent: true, showSymbolLogo: false,
-      symbolsGroups: [{ name: '미국 지수', symbols: [{ name: 'FOREXCOM:DJI', displayName: '다우' }, { name: 'FOREXCOM:SPXUSD', displayName: 'S&P 500' }, { name: 'FOREXCOM:NSXUSD', displayName: '나스닥 100' }] }] });
+    widget(us, 'market-overview', { width: '100%', height: 260, locale: 'kr', colorTheme: 'light', isTransparent: true, showSymbolLogo: false, showChart: false, dateRange: '1D',
+      tabs: [{ title: '미국', symbols: [{ s: 'FOREXCOM:DJI', d: '다우' }, { s: 'FOREXCOM:SPXUSD', d: 'S&P 500' }, { s: 'FOREXCOM:NSXUSD', d: '나스닥 100' }] }] });
     var midList = el('div', 'gl-lines'), endList = el('div', 'gl-lines');
     mid.append(midList); end.append(endList);
     stop.type = 'button';
