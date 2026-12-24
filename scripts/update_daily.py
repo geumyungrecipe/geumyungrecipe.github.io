@@ -57,6 +57,11 @@ def stock(key, code):
     return sorted([r['basDt'], int(r['clpr']), float(r['fltRt'])] for r in items if r['srtnCd'] == code)
 
 
+def coin(market):
+    rows = load(f'https://api.upbit.com/v1/candles/days?count=30&market={market}')
+    return [r['trade_price'] for r in reversed(rows)]
+
+
 def main():
     now = datetime.now(KST)
     try:
@@ -76,6 +81,7 @@ def main():
 
     data_key = urllib.parse.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
     ecos_key = os.environ.get('ECOS_KEY', '').strip()
+    part('coins', lambda: {name: coin(name) for name in ('KRW-BTC', 'KRW-ETH')})
     if data_key:
         part('stocks', lambda: {name: stock(data_key, code) for code, name in STOCKS.items()})
     if ecos_key:

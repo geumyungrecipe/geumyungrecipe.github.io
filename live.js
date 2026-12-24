@@ -267,11 +267,8 @@
         });
       });
       ['KRW-BTC', 'KRW-ETH'].forEach(function (name, n) {
-        setTimeout(function () {
-          load('https://api.upbit.com/v1/candles/days?count=30&market=' + name).then(function (a) {
-            if (a && a.length > 1) coins[n].append(line(a.reverse().map(function (x) { return x.trade_price; }), a[a.length - 1].change_rate < 0 ? '#2560bd' : '#c62f2f'));
-          });
-        }, 11000 * n + 1500);
+        var a = d.coins && d.coins[name];
+        if (a) coins[n].append(line(a, last(a) < a[a.length - 2] ? '#2560bd' : '#c62f2f'));
       });
 
       var plan = box(rest, '증시 일정과 실적'), list = el('div', 'gl-lines'), src = document.querySelectorAll('#menu-schedule .events li');
