@@ -8,7 +8,7 @@
     + '.gl-tabs button:hover,.gl-tabs a:hover{border-color:#b98d3c}.gl-tabs button[aria-pressed=true]{background:#0e1b38;border-color:#0e1b38;color:#fff!important}'
     + '.gl-video{position:relative;aspect-ratio:16/9;background:#0e1b38}.gl-video.tall{aspect-ratio:9/16;width:min(100%,400px);margin:0 auto}'
     + '.gl-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}'
-    + '.gl-tv{height:560px;border:1px solid #e6dfd0;overflow:hidden}.gl-note{font-size:14px;color:#5a6377;margin:12px 0 0}.gl-note a{color:#8a6420;text-decoration:underline}'
+    + '.gl-tv{border:1px solid #e6dfd0;overflow:hidden}.gl-note{font-size:14px;color:#5a6377;margin:12px 0 0}.gl-note a{color:#8a6420;text-decoration:underline}'
     + '.gl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 28px}'
     + '.gl-grid h3{margin:0 0 6px;font-size:18px;color:#0e1b38}.gl-grid table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}'
     + '.gl-grid td{border:0!important;border-bottom:1px solid #e6dfd0!important;padding:8px 2px!important}.gl-grid td+td{text-align:right;white-space:nowrap;padding-left:10px!important}'
@@ -40,7 +40,9 @@
     box.append(w);
   }
   function quotes(box, list) {
-    var w = el('div', 'tradingview-widget-container gl-tv'), s = el('script');
+    /* 위젯이 제 칸의 높이를 바꾸므로 바깥 칸에 줄 수만큼 높이를 정해 둡니다. */
+    var frame = el('div', 'gl-tv'), w = el('div', 'tradingview-widget-container'), s = el('script');
+    frame.style.height = 60 + list.reduce(function (n, g) { return n + 1 + g[1].length; }, 0) * 38 + 'px';
     s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js';
     s.async = true;
     s.text = JSON.stringify({
@@ -50,7 +52,8 @@
       })
     });
     w.append(el('div', 'tradingview-widget-container__widget'), s);
-    box.append(w);
+    frame.append(w);
+    box.append(frame);
     note(box, '시세 제공: TradingView. 일부 시세는 늦게 표시될 수 있습니다.');
   }
   function korea(box) {
