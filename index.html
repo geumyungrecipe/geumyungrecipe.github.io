@@ -137,8 +137,11 @@ const SMS='sms:01059499537?&body='+encodeURIComponent('복덩이');
 const banner=()=>`<a class="ban" href="${SMS}"><img src="${BANNER}" width="1500" height="500" alt="010-5949-9537로 문자 내용에 복덩이라고 적어 보내 주세요. 문자 보내기"></a>`;
 const ext=(u,t,s)=>`<a href="${u}" target="_blank" rel="noopener">${t}<span>${s}</span></a>`;
 const num=(id,l,v)=>`<label>${l}<input type="number" inputmode="decimal" id="${id}" value="${v}" min="0" step="any"></label>`;
+const go=(k,t,s)=>`<a href="#market/${k}">${t}<span>${s}</span></a>`;
+/* 유튜브와 시황은 live.js가 화면 안에 띄웁니다. 아래 새 창 링크는 live.js를 못 읽었을 때만 보입니다. */
+const YTID=(/\/channel\/(UC[\w-]{22})/.exec(YT)||[])[1]||'';
 const P={
-market:['⚡','시황 바로가기','지금 시장을 확인할 수 있는 곳만 모았습니다.',()=>`<div class="card links">${ext('https://finance.naver.com/sise/','국내 증시','코스피·코스닥 지수와 등락 종목')}${ext('https://finance.naver.com/world/','해외 증시','미국·아시아 주요 지수')}${ext('https://finance.naver.com/marketindex/','환율·금리·유가','원달러와 원자재 시세')}${ext('https://finance.naver.com/news/','증권 뉴스','오늘의 주요 기사')}${YT?ext(esc(YT)+'/shorts','시황 영상','주식으로 월급벌자 유튜브'):''}</div>`],
+market:['⚡','시황 바로가기','지금 시장을 확인할 수 있는 곳만 모았습니다.',()=>`<div class="card links" data-live="market" data-yt="${YTID}">${ext('https://finance.naver.com/sise/','국내 증시','코스피·코스닥 지수와 등락 종목')}${ext('https://finance.naver.com/world/','해외 증시','미국·아시아 주요 지수')}${ext('https://finance.naver.com/marketindex/','환율·금리·유가','원달러와 원자재 시세')}${ext('https://finance.naver.com/news/','증권 뉴스','오늘의 주요 기사')}${YT?ext(esc(YT)+'/shorts','시황 영상','주식으로 월급벌자 유튜브'):''}</div>`],
 schedule:['📅','증시 일정','휴장일과 만기일을 미리 확인하세요.',()=>`<div class="card" id="ev"></div><p class="lead">만기일은 매월 둘째 목요일 기준이며, 휴장일과 겹치면 바뀔 수 있습니다.</p>`],
 thermo:['🌡️','시장 체온계','오른 종목과 내린 종목 수로 시장 분위기를 봅니다.',()=>`<div class="card" id="th"><div class="fields">${num('up','상승 종목 수',450)}${num('dn','하락 종목 수',450)}</div><div class="bar"><i id="pin"></i></div><output id="out"></output></div>`],
 value:['📐','싼가 비싼가','PER과 PBR을 직접 계산해 보세요.',()=>`<div class="card"><div class="fields">${num('pr','현재 주가(원)',50000)}${num('eps','주당순이익 EPS(원)',4000)}${num('bps','주당순자산 BPS(원)',40000)}</div><output id="out"></output><p class="note">PER은 지금 이익으로 주가만큼 버는 데 걸리는 햇수, PBR은 순자산 대비 주가입니다. 같은 업종끼리 비교하세요.</p></div>`],
@@ -146,7 +149,7 @@ diag:['🔎','종목 점검','사기 전에 여섯 가지를 직접 확인하세
 calc:['🧮','수익률 계산기','수수료와 세금을 뺀 실제 손익을 계산합니다.',()=>`<div class="card"><div class="fields">${num('b','매수가(원)',10000)}${num('s','매도가(원)',10500)}${num('q','수량(주)',100)}${num('f','수수료율(%, 매수·매도 각각)',0.015)}${num('t','매도 세율(%)',0.2)}</div><output id="out"></output></div>`],
 proof:['📈','추천 기록',SITE.추천기록.length?'오른 종목과 내린 종목을 모두 공개합니다.':'텔레그램 채널에서 확인하실 수 있습니다.',proof],
 service:['🎁','무료로 드리는 것','금융레시피에서 무료로 이용하실 수 있습니다.',()=>`<div class="card links"><a href="#schedule">증시 일정<span>휴장일과 만기일</span></a><a href="#calc">수익률 계산기<span>수수료와 세금을 뺀 손익</span></a><a href="#value">싼가 비싼가<span>PER·PBR 계산</span></a><a href="#diag">종목 점검<span>여섯 가지 점검표</span></a></div>`],
-live:['▶️','유튜브','"주식으로 월급벌자" 유튜브 채널입니다.',()=>YT?`<div class="card links">${ext(esc(YT)+'/live','지금 라이브 보기','방송 중이 아니면 채널로 이동합니다')}${ext(esc(YT)+'/shorts','시황 영상 보기','장전 시황과 마감 시황')}${ext(esc(YT),'채널 바로가기','주식으로 월급벌자 전체 영상')}</div>`:wait('채널 주소를 등록하면 이곳에 연결됩니다.')],
+live:['▶️','유튜브','"주식으로 월급벌자" 유튜브 채널입니다.',()=>YT?`<div class="card links" data-live="youtube" data-yt="${YTID}">${ext(esc(YT)+'/live','지금 라이브 보기','방송 중이 아니면 채널로 이동합니다')}${ext(esc(YT)+'/shorts','시황 영상 보기','장전 시황과 마감 시황')}${ext(esc(YT),'채널 바로가기','주식으로 월급벌자 전체 영상')}</div>`:wait('채널 주소를 등록하면 이곳에 연결됩니다.')],
 apply:['🚀',OPEN?'무료방 신청':'무료방 (준비 중)',OPEN?'문자로 신청하실 수 있습니다.':'궁금한 점은 문자 문의로 보내 주세요.',()=>OPEN?`<div class="card cta"><strong>010-5949-9537</strong>문자 내용에 "복덩이"라고 적어 보내 주세요.<br><a class="sms" id="applyBtn" role="button" href="${SMS}">문자로 신청하기</a></div>`:wait('')],
 contact:['💬','문자 문의','궁금한 점은 문자로 보내 주세요.',()=>banner()+`<p class="lead">문자 창이 열리지 않으면 010-5949-9537로 "복덩이"라고 직접 보내 주세요.</p>`]};
 if(!OPEN)delete P.apply;
@@ -172,19 +175,20 @@ const run={
  diag(){const n=document.querySelectorAll('.check input:checked').length;$('out').textContent=`6개 중 ${n}개 확인`+(n<6?' · 남은 항목을 확인해 보세요.':' · 모두 확인했습니다.')},
  calc(){const B=v('b')*v('q'),S=v('s')*v('q'),c=(B+S)*v('f')/100,x=S*v('t')/100,g=S-B-c-x;$('out').textContent=`실제 손익 ${won(g)} (${B?(g/B*100).toFixed(2):0}%)\n수수료 ${won(c)} · 세금 ${won(x)}`}};
 function show(){
- const k=location.hash.slice(1),p=Object.hasOwn(P,k)&&P[k];
+ const k=location.hash.slice(1).split('/')[0],p=Object.hasOwn(P,k)&&P[k];
  document.querySelectorAll('#nav a').forEach(a=>a.getAttribute('href')=='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  document.title=p?p[1]+' | 금융레시피':'금융레시피';
  const tile=k=>`<a href="#${k}">${P[k][1]}<span>${P[k][2]}</span></a>`;
  if(p)app.innerHTML=`<div class="wrap page"><a class="back" href="#">← 홈으로</a><h2>${p[1]}</h2><p class="lead">${p[2]}</p><div class="sub"><div>${p[3]()}</div><aside class="side" aria-label="다른 메뉴">${Object.keys(P).filter(x=>x!=k).slice(0,8).map(tile).join('')}</aside></div></div>`;
- else app.innerHTML=`<section class="hero"><div class="wrap"><div><div class="tag">월급은 회사에서, <b>투자 공부는 금융레시피에서!</b></div><h1>금융레시피</h1><p class="lead">바쁜 직장인을 위한 증시 일정 · 투자 계산기 · 종목 점검</p><div class="btns">${OPEN?`<a href="#apply">무료방 신청</a><a href="#contact">문자 문의</a>`:`<a href="#contact" style="grid-column:1/-1">문자 문의</a>`}</div></div><img class="logo" width="480" height="480" alt="금융레시피 로고" src="${LOGO}"></div></section><div class="wrap"><div class="menu">${['market','diag','schedule','thermo','value','proof','service','live'].map(tile).join('')}</div><div class="duo"><section class="card"><h3>다가오는 증시 일정</h3><div id="ev"></div></section>${P.calc[3]().replace('<div class="card">','<section class="card"><h3>수익률 계산기</h3>').replace(/<\/div>$/,'</section>')}</div>${P.market[3]().replace('class="card links"','class="links"')}</div><section class="band"><div class="wrap"><div>문자 내용에 "복덩이"라고 적어 보내 주세요.<strong>010-5949-9537</strong></div><a href="${SMS}">문자 보내기</a></div></section>`;
+ else app.innerHTML=`<section class="hero"><div class="wrap"><div><div class="tag">월급은 회사에서, <b>투자 공부는 금융레시피에서!</b></div><h1>금융레시피</h1><p class="lead">바쁜 직장인을 위한 증시 일정 · 투자 계산기 · 종목 점검</p><div class="btns">${OPEN?`<a href="#apply">무료방 신청</a><a href="#contact">문자 문의</a>`:`<a href="#contact" style="grid-column:1/-1">문자 문의</a>`}</div></div><img class="logo" width="480" height="480" alt="금융레시피 로고" src="${LOGO}"></div></section><div class="wrap"><div class="menu">${['market','diag','schedule','thermo','value','proof','service','live'].map(tile).join('')}</div><div class="duo"><section class="card"><h3>다가오는 증시 일정</h3><div id="ev"></div></section>${P.calc[3]().replace('<div class="card">','<section class="card"><h3>수익률 계산기</h3>').replace(/<\/div>$/,'</section>')}</div><div class="links">${go('korea','국내 증시','거래대금·등락 상위 종목')}${go('world','해외 증시','미국·아시아 주요 지수')}${go('fx','환율·금리·유가','원달러와 원자재 시세')}${ext('https://finance.naver.com/news/','증권 뉴스','오늘의 주요 기사')}${YTID?go('shorts','시황 영상','주식으로 월급벌자 유튜브'):''}</div></div><section class="band"><div class="wrap"><div>문자 내용에 "복덩이"라고 적어 보내 주세요.<strong>010-5949-9537</strong></div><a href="${SMS}">문자 보내기</a></div></section>`;
  if($('ev'))$('ev').innerHTML=events(p?99:6);
- const f=run[p?k:'calc'];app.oninput=f||null;if(f)f();if(k=='thermo')autoThermo();
+ const f=run[p?k:'calc'];app.oninput=f||null;if(f)f();if(k=='thermo')autoThermo();if(window.grLive)grLive();
  scrollTo(0,0)}
 app.addEventListener('click',e=>{if(e.target.closest('#applyBtn')){e.preventDefault();$('agree').showModal()}});
 $('agreeNo').onclick=()=>$('agree').close();
 $('agreeOk').onclick=()=>setTimeout(()=>$('agree').close(),300);
 addEventListener('hashchange',show);show();
 </script>
+<script src="https://geumyungrecipe.github.io/live.js"></script>
 </body>
 </html>

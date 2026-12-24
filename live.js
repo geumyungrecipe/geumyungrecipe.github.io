@@ -4,7 +4,7 @@
   var MARKET = 'https://geumyungrecipe.github.io/market.json', data;
   var NAVER = 'https://finance.naver.com/';
   var css = '.gl-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}'
-    + '.gl-tabs button,.gl-tabs a{font:700 16px/1.4 inherit;font-family:inherit;border:1px solid #d9d2c3;border-radius:4px;background:#fff;color:#0e1b38!important;padding:11px 18px;cursor:pointer;text-decoration:none!important}'
+    + '.gl-tabs button,.gl-tabs a{font-family:inherit;font-size:16px;font-weight:700;line-height:1.4;border:1px solid #d9d2c3;border-radius:4px;background:#fff;color:#0e1b38!important;padding:11px 18px;cursor:pointer;text-decoration:none!important}'
     + '.gl-tabs button:hover,.gl-tabs a:hover{border-color:#b98d3c}.gl-tabs button[aria-pressed=true]{background:#0e1b38;border-color:#0e1b38;color:#fff!important}'
     + '.gl-video{position:relative;aspect-ratio:16/9;background:#0e1b38}.gl-video.tall{aspect-ratio:9/16;width:min(100%,400px);margin:0 auto}'
     + '.gl-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}'
