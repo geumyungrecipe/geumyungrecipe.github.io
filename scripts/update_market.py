@@ -2,9 +2,11 @@
 
 인증키는 저장소에 적지 않고 GitHub Secret(DATA_GO_KR_KEY)에서만 읽습니다.
 """
+import http.client
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -14,6 +16,7 @@ API = 'https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStock
 OUT = 'market.json'
 ROWS = 1000
 LOOKBACK_DAYS = 14
+TRIES = 5
 # 일부만 올라온 날의 숫자를 쓰지 않도록 시장별 최소 종목 수를 확인합니다.
 MIN_ITEMS = {'KOSPI': 500, 'KOSDAQ': 1000}
 
@@ -27,13 +30,20 @@ def fetch(key, day, page):
         'serviceKey': key, 'resultType': 'json', 'numOfRows': ROWS, 'pageNo': page, 'basDt': day,
     })
     # 예외 원문에는 인증키가 든 주소가 섞일 수 있어 종류만 남깁니다.
-    try:
-        with urllib.request.urlopen(f'{API}?{query}', timeout=60) as res:
-            text = res.read().decode('utf-8', 'replace')
-    except urllib.error.HTTPError as e:
-        raise ApiError(f'HTTP {e.code}') from None
-    except OSError as e:
-        raise ApiError(type(e).__name__) from None
+    request = urllib.request.Request(f'{API}?{query}', headers={'User-Agent': 'Mozilla/5.0', 'Accept': '*/*'})
+    for attempt in range(1, TRIES + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as res:
+                text = res.read().decode('utf-8', 'replace')
+            break
+        except urllib.error.HTTPError as e:
+            problem, retry = f'HTTP {e.code}', e.code == 429 or e.code >= 500
+        except (OSError, http.client.HTTPException) as e:
+            problem, retry = type(e).__name__, True
+        print(f'{day} {page}쪽 {attempt}번째 시도 실패: {problem}', flush=True)
+        if not retry or attempt == TRIES:
+            raise ApiError(problem)
+        time.sleep(3 * attempt)
     try:
         data = json.loads(text)
         data = data.get('response', data)
