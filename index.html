@@ -63,6 +63,33 @@ output{display:block;margin-top:18px;padding:16px;border-radius:8px;background:v
 footer{border-top:1px solid var(--line);background:#faf8f3;padding:36px 0 48px;text-align:center;color:var(--sub);font-size:14px}
 footer b{color:var(--navy);font-size:17px}
 @media(max-width:560px){nav{gap:4px 16px}.menu a{font-size:16px;padding:18px 6px}.menu .main{font-size:21px}.ev{grid-template-columns:1fr;gap:0}.hero{padding-top:34px}}
+
+/* 넓은 화면 배치 */
+.wrap{width:min(1360px,100% - 48px)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px}
+header{padding:14px 0}nav{margin:0;gap:4px 18px}.brand{font-size:22px}
+.hero{padding:0;text-align:left;background:#faf7f0;border-bottom:1px solid var(--line)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;align-items:center;padding:44px 0}
+.hero .logo{width:100%;max-width:480px;margin:0 0 0 auto}
+.hero .tag{font-size:20px}.hero h1{font-size:clamp(48px,8vw,104px);line-height:1.15}.hero .lead{font-size:19px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:30px}
+.btns a{border:1px solid var(--navy);border-radius:8px;text-align:center;font-weight:700;font-size:20px;padding:20px 10px;color:var(--navy);background:#fff}
+.btns a:first-child{background:var(--navy);color:#fff}
+.menu{width:auto;margin:28px 0 0;grid-template-columns:repeat(4,1fr);gap:14px}
+.menu a{padding:20px;font-size:19px}.menu span{display:block;font-size:14px;font-weight:400;color:var(--sub);margin-top:4px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0}
+.duo .card,.sub .card{max-width:none;margin:0 0 16px}.duo .card{margin:0}
+.duo h3{font-size:22px;color:var(--navy)}
+.band{background:var(--navy);color:#fff;margin-top:28px}
+.band .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:30px 0}
+.band strong{font-size:30px;display:block}.band a{background:#fff;color:var(--navy);font-weight:700;font-size:19px;border-radius:6px;padding:14px 30px}
+.page{padding:22px 0 40px}.page h2{text-align:left;margin:18px 0 4px}.page>.lead,.sub .lead{text-align:left;margin-bottom:20px}
+.sub .card{padding:34px}.side{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.side a{background:#faf7f0;border:1px solid var(--line);border-radius:8px;padding:20px;font-weight:700;font-size:18px}
+.side a:hover{border-color:#b98d3c}.side span{display:block;font-size:14px;font-weight:400;color:var(--sub);margin-top:4px}
+footer{padding:24px 0 28px}
+@media(max-width:1000px){.menu,.side{grid-template-columns:1fr 1fr}.hero .wrap{gap:28px}}
+@media(max-width:720px){.wrap{width:calc(100% - 32px)}.hero .wrap,.duo{grid-template-columns:minmax(0,1fr)}.hero .wrap{padding:24px 0;gap:20px}.hero .logo{grid-row:1;max-width:none;margin:0;aspect-ratio:16/10;object-fit:cover}.menu,.side{gap:10px}.menu a,.side a{padding:15px;font-size:17px}.sub .card{padding:22px}.fields{grid-template-columns:1fr 1fr}.fields label{align-self:end}.btns a{font-size:18px;padding:17px 6px}}
 </style>
 </head>
 <body>
@@ -113,11 +140,11 @@ apply:['🚀','무료방 신청','문자로 신청하실 수 있습니다.',()=>
 contact:['💬','문자 문의','궁금한 점은 문자로 보내 주세요.',()=>`<div class="card cta"><strong>010-5949-9537</strong>문자 내용에 "복덩이"라고 적어 보내 주세요.<br><a class="sms" href="${SMS}">문자 보내기</a></div>`]};
 document.getElementById('nav').innerHTML=[...Object.entries(P).filter(e=>e[0]!='apply'),['apply',P.apply]].map(([k,p])=>`<a href="#${k}"${k=='apply'?' class="pill"':''}>${p[1]}</a>`).join('');
 const app=document.getElementById('app'),$=i=>document.getElementById(i),v=i=>parseFloat($(i).value)||0,won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
-function events(){
+function events(n){
  const t=new Date();t.setHours(0,0,0,0);
  const E=[[new Date(2026,11,25),'성탄절 휴장'],[new Date(2026,11,30),'2026년 마지막 거래일'],[new Date(2026,11,31),'연말 휴장'],[new Date(2027,0,1),'신정 휴장'],[new Date(2027,0,4),'2027년 첫 거래일']];
  for(let i=0;i<6;i++){const d=new Date(t.getFullYear(),t.getMonth()+i,1);d.setDate(1+(11-d.getDay())%7+7);E.push([d,d.getMonth()%3==2?'선물·옵션 동시만기일':'옵션 만기일'])}
- return E.filter(e=>e[0]>=t).sort((a,b)=>a[0]-b[0]).map(([d,n])=>`<div class="ev"><b>${d.toLocaleDateString('ko-KR',{year:'2-digit',month:'numeric',day:'numeric',weekday:'short'})}</b><span>${n}</span></div>`).join('')}
+ return E.filter(e=>e[0]>=t).sort((a,b)=>a[0]-b[0]).slice(0,n).map(([d,n])=>`<div class="ev"><b>${d.toLocaleDateString('ko-KR',{year:'2-digit',month:'numeric',day:'numeric',weekday:'short'})}</b><span>${n}</span></div>`).join('')}
 const run={
  thermo(){const u=v('up'),d=v('dn');if(u+d<=0){$('out').textContent='종목 수를 넣어 주세요.';return}const r=u/(u+d)*100;$('pin').style.left=r+'%';$('out').textContent=`상승 비율 ${r.toFixed(0)}% · `+(r>=70?'뜨거움':r>=55?'따뜻함':r>45?'보통':r>30?'서늘함':'차가움')},
  value(){const p=v('pr'),e=parseFloat($('eps').value),b=v('bps');$('out').textContent=`PER ${e>0?(p/e).toFixed(1)+'배':'계산 불가 (적자 또는 0)'}\nPBR ${b>0?(p/b).toFixed(2)+'배':'계산 불가'}`},
@@ -128,8 +155,11 @@ function show(){
  const k=location.hash.slice(1),p=Object.hasOwn(P,k)&&P[k];
  document.querySelectorAll('#nav a').forEach(a=>a.getAttribute('href')=='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  document.title=p?p[1]+' | 금융레시피':'금융레시피';
- if(p){app.innerHTML=`<div class="wrap page"><a class="back" href="#">← 홈으로</a><h2>${p[1]}</h2><p class="lead">${p[2]}</p>${p[3]()}</div>`;if(k=='schedule')$('ev').innerHTML=events();if(run[k]){run[k]();app.oninput=run[k]}else app.oninput=null}
- else app.innerHTML=`<section class="hero"><img class="logo" width="280" height="280" alt="금융레시피 로고" src="${LOGO}"><div class="tag">월급은 회사에서, <b>투자 공부는 금융레시피에서!</b></div><h1>금융레시피</h1><p class="lead">바쁜 직장인을 위한 증시 일정 · 투자 계산기 · 종목 점검</p><div class="menu"><a class="main" href="#apply">무료방 신청</a>${['market','diag','contact','proof','schedule','thermo','value','calc','service','live'].map(k=>`<a href="#${k}">${P[k][1]}</a>`).join('')}</div></section>`;
+ const tile=k=>`<a href="#${k}">${P[k][1]}<span>${P[k][2]}</span></a>`;
+ if(p)app.innerHTML=`<div class="wrap page"><a class="back" href="#">← 홈으로</a><h2>${p[1]}</h2><p class="lead">${p[2]}</p><div class="sub"><div>${p[3]()}</div><aside class="side" aria-label="다른 메뉴">${Object.keys(P).filter(x=>x!=k).slice(0,8).map(tile).join('')}</aside></div></div>`;
+ else app.innerHTML=`<section class="hero"><div class="wrap"><div><div class="tag">월급은 회사에서, <b>투자 공부는 금융레시피에서!</b></div><h1>금융레시피</h1><p class="lead">바쁜 직장인을 위한 증시 일정 · 투자 계산기 · 종목 점검</p><div class="btns"><a href="#apply">무료방 신청</a><a href="#contact">문자 문의</a></div></div><img class="logo" width="480" height="480" alt="금융레시피 로고" src="${LOGO}"></div></section><div class="wrap"><div class="menu">${['market','diag','schedule','thermo','value','proof','service','live'].map(tile).join('')}</div><div class="duo"><section class="card"><h3>다가오는 증시 일정</h3><div id="ev"></div></section>${P.calc[3]().replace('<div class="card">','<section class="card"><h3>수익률 계산기</h3>').replace(/<\/div>$/,'</section>')}</div>${P.market[3]().replace('class="card links"','class="links"')}</div><section class="band"><div class="wrap"><div>문자 내용에 "복덩이"라고 적어 보내 주세요.<strong>010-5949-9537</strong></div><a href="${SMS}">문자 보내기</a></div></section>`;
+ if($('ev'))$('ev').innerHTML=events(p?99:6);
+ const f=run[p?k:'calc'];app.oninput=f||null;if(f)f();
  scrollTo(0,0)}
 addEventListener('hashchange',show);show();
 </script>
