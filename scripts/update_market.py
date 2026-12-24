@@ -1,4 +1,4 @@
-"""금융위원회 주식시세정보(공공데이터포털)로 코스피·코스닥의 상승·하락 종목 수를 세어 market.json에 저장합니다.
+"""금융위원회 주식시세정보(공공데이터포털)로 코스피·코스닥의 상승·하락 종목 수와 상위 종목을 market.json에 저장합니다.
 
 인증키는 저장소에 적지 않고 GitHub Secret(DATA_GO_KR_KEY)에서만 읽습니다.
 """
@@ -19,6 +19,7 @@ LOOKBACK_DAYS = 14
 TRIES = 5
 # 일부만 올라온 날의 숫자를 쓰지 않도록 시장별 최소 종목 수를 확인합니다.
 MIN_ITEMS = {'KOSPI': 500, 'KOSDAQ': 1000}
+TOP = 10
 
 
 class ApiError(Exception):
@@ -79,6 +80,24 @@ def count(rows):
     return markets
 
 
+def top(rows):
+    """거래대금, 상승률, 하락률 상위 종목을 [이름, 종가, 등락률]로 돌려줍니다. 거래가 없던 종목은 뺍니다."""
+    result = {}
+    for name in MIN_ITEMS:
+        traded = [r for r in rows if r.get('mrktCtg') == name and float(r.get('trPrc') or 0) > 0]
+
+        def pick(chosen, field, reverse):
+            chosen = sorted(chosen, key=lambda r: float(r.get(field) or 0), reverse=reverse)[:TOP]
+            return [[r['itmsNm'], int(float(r['clpr'])), float(r.get('fltRt') or 0)] for r in chosen]
+
+        result[name] = {
+            'value': pick(traded, 'trPrc', True),
+            'rise': pick([r for r in traded if float(r.get('fltRt') or 0) > 0], 'fltRt', True),
+            'fall': pick([r for r in traded if float(r.get('fltRt') or 0) < 0], 'fltRt', False),
+        }
+    return result
+
+
 def complete(markets):
     return all(sum(markets[n].values()) >= least and markets[n]['up'] + markets[n]['down'] > 0
                for n, least in MIN_ITEMS.items())
@@ -95,10 +114,11 @@ def main():
             day = today - timedelta(days=back)
             if day.weekday() >= 5:
                 continue
-            markets = count(fetch_day(key, day.strftime('%Y%m%d')))
+            rows = fetch_day(key, day.strftime('%Y%m%d'))
+            markets = count(rows)
             if complete(markets):
                 with open(OUT, 'w', encoding='utf-8') as f:
-                    json.dump({'date': day.isoformat(), 'markets': markets}, f)
+                    json.dump({'date': day.isoformat(), 'markets': markets, 'top': top(rows)}, f, ensure_ascii=False)
                     f.write('\n')
                 print(day, markets)
                 return 0
