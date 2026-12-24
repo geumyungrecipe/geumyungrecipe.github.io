@@ -341,7 +341,7 @@ body#layout .ad-store{display:block}
   </div>
   <nav aria-label='아래쪽 메뉴'><ul><li><a href='/?menu=free'>무료로 드리는 것</a></li><li><a href='/?menu=apply'>무료방 신청</a></li><li><a href='/?menu=contact'>문자 문의</a></li><li><a href='/?menu=privacy'>개인정보처리방침</a></li></ul></nav>
 </div></footer>
-<b:section class='ad-store' id='ads' name='구글 애드센스 광고' showaddelement='no'>
+<b:section class='ad-store' id='ads' name='구글 애드센스 광고' showaddelement='yes'>
       <b:widget id='HTML1' locked='true' title='홈 가운데 광고' type='HTML' version='2' visible='true'>
         <b:widget-settings>
           <b:widget-setting name='content'></b:widget-setting>
