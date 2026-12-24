@@ -74,6 +74,7 @@ p{margin:0 0 1em}
 .duo{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line)}
 .duo>section{padding:40px 44px}
 .duo h2{font-size:28px;margin-bottom:18px}
+.duo>section.feed{padding:0;min-width:0}
 .duo .dark{background:var(--navy);color:#e8ebf3}.duo .dark h2{color:#fff}
 
 /* 일정 */
@@ -251,7 +252,7 @@ body#layout .ad-store{display:block}
   <aside class='ad' data-ad='home1' aria-label='광고'></aside>
   <div class='sec'><div class='duo'>
     <section><h2>다가오는 증시 일정</h2><ul class='events' data-limit='7'></ul></section>
-    <section class='dark'><h2>수익률 계산기</h2><form class='tool' data-tool='calc'><div class='fields'><label>매수가(원)<input type='number' inputmode='decimal' name='b' value='10000' min='0' step='any'/></label><label>매도가(원)<input type='number' inputmode='decimal' name='s' value='10500' min='0' step='any'/></label><label>수량(주)<input type='number' inputmode='decimal' name='q' value='100' min='0' step='any'/></label><label>수수료율(%, 매수·매도 각각)<input type='number' inputmode='decimal' name='f' value='0.015' min='0' step='any'/></label><label>매도 세율(%)<input type='number' inputmode='decimal' name='t' value='0.2' min='0' step='any'/></label></div><output aria-live='polite'></output></form></section>
+    <section class='feed'><div data-live='feed'><a href='/?menu=flash'>공시·발표 모아보기</a></div></section>
   </div></div>
 </div>
 </div>
