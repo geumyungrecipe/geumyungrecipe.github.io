@@ -1,7 +1,11 @@
-"""DART 최근 공시 RSS와 한국은행 보도자료 RSS를 모아 feed.json에 저장합니다. 인증키가 필요 없습니다."""
+"""DART 최근 공시 RSS와 한국은행 보도자료 RSS를 모아 feed.json에 저장합니다. 인증키가 필요 없습니다.
+
+DART에 연결되지 않으면 한국거래소 KIND의 오늘의 공시 RSS로 대신합니다.
+"""
 import json
 import re
 import sys
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -9,6 +13,8 @@ from email.utils import parsedate_to_datetime
 
 DART = 'https://dart.fss.or.kr/api/todayRSS.xml'
 BOK = 'https://www.bok.or.kr/portal/bbs/P0000559/news.rss?menuNo=200690'
+KIND = ('https://kind.krx.co.kr/disclosure/rsstodaydistribute.do?method=searchRssTodayDistribute'
+        '&repIsuSrtCd=&mktTpCd=0&searchCorpName=&currentPageSize=100')
 OUT = 'feed.json'
 KST = timezone(timedelta(hours=9))
 KEEP = 200
@@ -22,8 +28,14 @@ KEY = re.compile('공급계약|유상증자|무상증자|전환사채|신주인�
 
 def read(url):
     request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-    with urllib.request.urlopen(request, timeout=40) as res:
-        return ET.fromstring(res.read().strip())
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=20) as res:
+                return ET.fromstring(res.read().strip())
+        except (OSError, ET.ParseError):
+            if attempt == 2:
+                raise
+            time.sleep(3 * attempt + 2)
 
 
 def stamp(node):
@@ -41,6 +53,23 @@ def dart():
                'k': int(bool(KEY.search(title)))}
 
 
+def kind():
+    for node in read(KIND).iter('item'):
+        author = (node.findtext('author') or '').strip()
+        found = re.match(r'\[(유|코)\](.+)', author)
+        title = ' '.join((node.findtext('title') or '').strip().removeprefix(author).split())
+        link = re.sub(r'^http://kind\.krx\.co\.kr(:80)?/', 'https://kind.krx.co.kr/', (node.findtext('link') or '').strip())
+        if not found or not title or SKIP.search(title) or not link.startswith('https://kind.krx.co.kr/'):
+            continue
+        yield {'t': stamp(node), 'm': '코스피' if found[1] == '유' else '코스닥', 'c': found[2].strip(), 'x': title, 'u': link,
+               'k': int(bool(KEY.search(title)))}
+
+
+def same(i):
+    """두 곳에서 받은 같은 공시를 알아보는 표시입니다."""
+    return i['t'][:10], i['c'], re.sub(r'\[.*?\]|\s', '', i['x'])
+
+
 def bok():
     for node in read(BOK).iter('item'):
         link = (node.findtext('link') or '').strip()
@@ -56,10 +85,18 @@ def main():
     except (OSError, ValueError, KeyError):
         items = {}
     try:
-        items.update((i['u'], i) for i in dart())
-    except Exception as e:  # 공시를 못 읽으면 기준 시각을 바꾸지 않습니다.
-        print(f'::error::DART: {type(e).__name__}')
-        return 1
+        fresh = list(dart())
+        known = {same(i) for i in fresh}
+        items = {u: i for u, i in items.items() if 'kind.krx' not in u or same(i) not in known}
+        items.update((i['u'], i) for i in fresh)
+    except Exception as e:
+        print(f'::warning::DART: {type(e).__name__}, KIND로 대신합니다.')
+        try:
+            known = {same(i) for i in items.values()}
+            items.update((i['u'], i) for i in kind() if same(i) not in known)
+        except Exception as e:  # 둘 다 못 읽으면 기준 시각을 바꾸지 않습니다.
+            print(f'::error::KIND: {type(e).__name__}')
+            return 1
     try:
         items.update((i['u'], i) for i in bok())
     except Exception as e:
