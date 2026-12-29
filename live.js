@@ -3,7 +3,9 @@
 (function () {
   var MARKET = 'https://geumyungrecipe.github.io/market.json', data;
   var DAILY = 'https://geumyungrecipe.github.io/daily.json';
-  var FEED = 'https://raw.githubusercontent.com/geumyungrecipe/geumyungrecipe.github.io/data/feed.json';
+  /* 공시: 운영자 구글 계정의 앱스 스크립트(scripts/feed_webapp.gs)가 몇 분 안에 모은 목록이고, 늦거나 안 되면 저장소의 목록을 씁니다. */
+  var FEED = 'https://script.google.com/macros/s/AKfycbwhZuDAcPF5ejOysRvsy0T3yCzlE_qT4BrsUQfYQ65QaeALT_jTgl3sAKtfvZXtp9K5/exec';
+  var FEED_BACKUP = 'https://raw.githubusercontent.com/geumyungrecipe/geumyungrecipe.github.io/data/feed.json';
   var SCHEDULE = 'https://geumyungrecipe.github.io/schedule.json';
   var HEATMAP = 'https://geumyungrecipe.github.io/heatmap.json';
   var NAVER = 'https://finance.naver.com/';
@@ -151,6 +153,12 @@
   function load(url) {
     return fetch(url, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
+  function filled(f) { return f && f.updated && f.items.length ? f : null; }
+  function backup() { return load(FEED_BACKUP + '?t=' + Math.floor(Date.now() / 60000)).then(filled); }
+  function filings() {
+    var late = new Promise(function (done) { setTimeout(done, 12000, null); });
+    return Promise.race([load(FEED).then(filled), late]).then(function (f) { return f || backup(); });
+  }
   function shape(tag, attrs) {
     var e = document.createElementNS(SVG, tag);
     for (var k in attrs) e.setAttribute(k, attrs[k]);
@@ -229,7 +237,7 @@
     var head = el('p', 'gl-stamp', '자료를 불러오는 중입니다'), key = el('div'), tiles = el('div', 'gl-tiles'), rest = el('div');
     root.append(head, key, tiles, rest);
     data = data || load(MARKET);
-    Promise.all([load(DAILY), data, load(FEED)]).then(function (all) {
+    Promise.all([load(DAILY), data, filings()]).then(function (all) {
       var d = all[0] || {}, m = all[1], f = all[2], mk = d.market;
       head.textContent = mk ? '국내 자료 ' + md(last(mk.kospi)[0]) + ' 마감 기준 · 하루 한 번 갱신' : '국내 자료를 불러오지 못했습니다';
       if (mk) {
@@ -320,7 +328,7 @@
     feed.append(bar, roll);
 
     /* 목록을 두 벌 이어 붙여 끝에 닿으면 처음으로 돌아갑니다. 마우스를 올리거나 직접 밀면 잠시 멈춥니다. */
-    var seen = {}, first = true, stamp = '', half = 0, hold = 0, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, over = false, at = 0;
+    var seen = {}, first = true, stamp = '', shown = '', half = 0, hold = 0, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, over = false, at = 0;
     function draw(f) {
       var lists = [el('div'), el('div')], day = f.items[0].t.slice(0, 10), rows = f.items.filter(function (i) { return i.t.slice(0, 10) === day; });
       if (rows.length < 12) rows = f.items.slice(0, 40);
@@ -343,13 +351,18 @@
       hold = Date.now() + 2500;
       if (onRows) onRows(rows, day);
     }
+    function show(f) {
+      if (!f || f.updated < shown) return;
+      shown = f.updated;
+      when.textContent = minute(f.updated) + '까지 모은 공시 · 자동 갱신';
+      var now = f.items[0].u + f.items.length;
+      if (now !== stamp) { stamp = now; draw(f); }
+    }
     function read() {
       if (document.hidden) return;
-      load(FEED + '?t=' + Math.floor(Date.now() / 60000)).then(function (f) {
-        if (!f || !f.items.length) { if (first) when.textContent = '공시를 불러오지 못했습니다'; return; }
-        when.textContent = minute(f.updated) + '까지 모은 공시 · 자동 갱신';
-        var now = f.items[0].u + f.items.length;
-        if (now !== stamp) { stamp = now; draw(f); }
+      if (first) backup().then(show);
+      filings().then(function (f) {
+        if (f) show(f); else if (first) when.textContent = '공시를 불러오지 못했습니다';
       });
     }
     function label() { stop.textContent = paused ? '움직이기' : '멈춤'; }
