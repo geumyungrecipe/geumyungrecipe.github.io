@@ -271,8 +271,11 @@
       }
       if (mk) [['코스피', 'kospi'], ['코스닥', 'kosdaq']].forEach(function (x) {
         var b = box(rest), row = el('div', 'gl-row'), g = last(mk[x[1] + 'Foreign']), v = last(mk[x[1] + 'Value']), r = el('span');
-        row.append(el('span', '', x[0] + ' 수급 · ' + md(g[0])));
-        r.append(el('b', tone(g[1]), '외국인 ' + won(g[1])), ' / 거래대금 ' + (v[1] / 1e4).toFixed(1) + '조');
+        /* 외국인 수급은 같은 날 자료일 때만 보여 줍니다. */
+        var both = g && g[0] === v[0];
+        row.append(el('span', '', x[0] + (both ? ' 수급 · ' : ' · ') + md(v[0])));
+        if (both) r.append(el('b', tone(g[1]), '외국인 ' + won(g[1])), ' / ');
+        r.append('거래대금 ' + (v[1] / 1e4).toFixed(1) + '조');
         row.append(r);
         b.append(row);
       });
@@ -305,7 +308,7 @@
       });
       plan.append(list);
       cta(rest);
-      note(rest, '자료: 한국은행 경제통계시스템(지수·외국인 수급·거래대금), 금융위원회 주식시세정보(종목), TradingView(미국·환율·원자재), 업비트(코인), 금융감독원 전자공시(실적). 작은 그래프는 최근 한 달 흐름이고, 엔비디아와 마이크론은 하루 흐름입니다.');
+      note(rest, '자료: 금융위원회 시세정보(지수·거래대금·종목), 한국은행 경제통계시스템(외국인 수급), TradingView(미국·환율·원자재), 업비트(코인), 금융감독원 전자공시(실적). 작은 그래프는 최근 한 달 흐름이고, 엔비디아와 마이크론은 하루 흐름입니다.');
     });
   }
 
