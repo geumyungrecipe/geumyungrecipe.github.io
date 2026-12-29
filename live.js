@@ -48,8 +48,8 @@
     + '.gl-seg{display:flex;border:1px solid #d9d2c3;border-radius:99px;padding:3px;background:#fff}.gl-bar button{font:700 14px/1.4 "Noto Sans KR",sans-serif;border:0;border-radius:99px;background:none;color:#5a6377;padding:7px 13px;cursor:pointer;white-space:nowrap}'
     + '.gl-bar button:hover{color:#0e1b38}.gl-bar button[aria-pressed=true]{background:#0e1b38;color:#fff}.gl-bar .gl-full{border:1px solid #d9d2c3;background:#fff;color:#0e1b38;padding:10px 16px}'
     + '.gl-scale{display:flex;margin-left:auto;gap:3px;font-size:12px;color:#5a6377;text-align:center;font-variant-numeric:tabular-nums}.gl-scale i{display:block;width:34px;height:12px}'
-    + '.gl-map{position:relative;height:740px;background:#232733;border-radius:8px;overflow:hidden}.gl-map>*{position:absolute;overflow:hidden;white-space:nowrap}'
-    + '.gl-sector{font-size:13px;font-weight:700;line-height:22px;color:#fff;padding:0 6px}'
+    + '.gl-map{position:relative;height:760px;overflow:hidden}.gl-map>*{position:absolute;overflow:hidden;white-space:nowrap}'
+    + '.gl-panel{background:#232733;border-radius:6px}.gl-sector{font-size:13px;font-weight:700;line-height:22px;color:#fff;padding:0 6px}'
     + '.gl-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:700;line-height:1.25;text-shadow:0 1px 2px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}.gl-cell:hover,.gl-cell.on{box-shadow:inset 0 0 0 2px #fff}'
     + '.gl-map .gl-tip{z-index:2;pointer-events:none;background:#fff;color:#17203a;border-radius:6px;padding:10px 14px;font-size:14px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.35)}.gl-tip b{display:block;font-size:16px}'
     + '.gl-heat.full{position:fixed;inset:0;z-index:9999;background:#fff;padding:12px;display:flex;flex-direction:column}.gl-heat.full .gl-map{flex:1;height:auto}.gl-heat.full .gl-note{display:none}'
@@ -523,7 +523,11 @@
       d.items.filter(function (i) { return market < 0 || i[2] === market; }).sort(function (a, b) { return b[4] - a[4]; })
         .slice(0, Math.max(50, Math.min(170, Math.round(W * H / (small ? 6000 : 6600))))).forEach(function (i) { (groups[i[3]] = groups[i[3]] || []).push({ v: Math.sqrt(i[4]), i: i }); });
       var sectors = Object.keys(groups).map(function (s) { return { s: s, list: groups[s], v: groups[s].reduce(function (n, x) { return n + x.v; }, 0) }; }).sort(function (a, b) { return b.v - a.v; });
-      split(sectors, 0, 0, W, H).forEach(function (g) {
+      /* 섹터끼리 떨어져 보이도록 사이를 비웁니다. */
+      var gap = small ? 8 : 12;
+      split(sectors, 0, 0, W + gap, H + gap).forEach(function (g) {
+        g[3] -= gap; g[4] -= gap;
+        put(el('div', 'gl-panel'), g[1], g[2], g[3], g[4]);
         var now = 0, old = 0, title = el('div', 'gl-sector', d.sectors[g[0].s] + ' ');
         /* 업종 등락률은 화면에 보이는 칸 수와 상관없이 그 업종의 모든 종목으로 셉니다. */
         d.items.forEach(function (i) { var r = i[6][term]; if (i[3] === +g[0].s && (market < 0 || i[2] === market) && r != null) { now += i[4]; old += i[4] / (1 + r / 100); } });
@@ -531,7 +535,7 @@
         title.title = title.textContent;
         title.style.fontSize = Math.max(8, Math.min(13, (g[3] - 12) / (title.textContent.length * .72))) + 'px';
         put(title, g[1], g[2], g[3], 22);
-        split(g[0].list, g[1], g[2] + 22, g[3], g[4] - 22).forEach(function (c) {
+        split(g[0].list, g[1] + 2, g[2] + 23, g[3] - 4, g[4] - 25).forEach(function (c) {
           var i = c[0].i, r = i[6][term], w = c[3] - 2, h = c[4] - 2, cell = el('div', 'gl-cell');
           var size = Math.min(24, (w - 6) / (i[1].length * .95), h / 2.7), cut = fold(i[1]), two = Math.min(13, (w - 4) / (Math.max(cut, i[1].length - cut) * .98), h / 4), text = r == null ? '-' : pct(r), lines = [i[1]];
           /* 이름이 길어 글씨가 너무 작아지면 두 줄로 나눕니다. */
@@ -539,7 +543,7 @@
           cell.style.background = color(r);
           cell.setAttribute('role', 'img');
           cell.setAttribute('aria-label', i[1] + ' ' + text);
-          if (size >= 6.5) {
+          if (size >= 5.5) {
             var rate = el('span', '', text);
             lines.forEach(function (t) { var name = el('span', '', t); name.style.fontSize = size + 'px'; cell.append(name); });
             rate.style.fontSize = Math.min(Math.max(9, size * .72), (w - 4) / (text.length * .6)) + 'px';
