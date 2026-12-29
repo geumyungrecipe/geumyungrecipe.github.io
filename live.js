@@ -586,7 +586,7 @@
       if (!json || !json.items) { (root.closest('.gl-heat-sec') || root).remove(); return; }
       d = json;
       var title = document.querySelector('.gl-heat-sec h2'), day = +d.date.slice(5, 7) + '월 ' + +d.date.slice(8) + '일';
-      if (title) title.append(' ', el('small', '', day + ' 마감 기준 (오늘 장중 시세 아님)'));
+      if (title) title.append(' ', el('small', '', day + ' 마감 기준'));
       note(wrap, day + ' 마감 기준. 자료: 금융위원회 주식시세정보, 한국거래소 KIND(업종).');
       new ResizeObserver(draw).observe(map);
       draw();
