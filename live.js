@@ -328,7 +328,7 @@
     feed.append(bar, roll);
 
     /* 목록을 두 벌 이어 붙여 끝에 닿으면 처음으로 돌아갑니다. 마우스를 올리거나 직접 밀면 잠시 멈춥니다. */
-    var seen = {}, first = true, stamp = '', shown = '', half = 0, hold = 0, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, over = false, at = 0;
+    var seen = {}, first = true, settled = false, stamp = '', shown = '', half = 0, hold = 0, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, over = false, at = 0;
     function draw(f) {
       var lists = [el('div'), el('div')], day = f.items[0].t.slice(0, 10), rows = f.items.filter(function (i) { return i.t.slice(0, 10) === day; });
       if (rows.length < 12) rows = f.items.slice(0, 40);
@@ -338,7 +338,7 @@
         rows.forEach(function (i) {
           if (i.t.slice(0, 10) !== prev && rows[0].t.slice(0, 10) !== last(rows).t.slice(0, 10)) l.append(el('p', 'gl-note', +i.t.slice(5, 7) + '월 ' + +i.t.slice(8, 10) + '일'));
           prev = i.t.slice(0, 10);
-          var a = item(i, !first && !seen[i.u]);
+          var a = item(i, settled && !seen[i.u]);
           if (n) a.tabIndex = -1;
           l.append(a);
         });
@@ -363,6 +363,7 @@
       if (first) backup().then(show);
       filings().then(function (f) {
         if (f) show(f); else if (first) when.textContent = '공시를 불러오지 못했습니다';
+        settled = !first;
       });
     }
     function label() { stop.textContent = paused ? '움직이기' : '멈춤'; }
