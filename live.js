@@ -587,7 +587,7 @@
       d = json;
       var title = document.querySelector('.gl-heat-sec h2'), day = +d.date.slice(5, 7) + '월 ' + +d.date.slice(8) + '일';
       if (title) title.append(' ', el('small', '', day + ' 마감 기준 (오늘 장중 시세 아님)'));
-      note(wrap, day + ' 마감 기준, 하루 한 번 갱신. 여러 종목이 골고루 보이도록 칸 크기 차이를 실제 시가총액 차이보다 줄였습니다. 자료: 금융위원회 주식시세정보, 한국거래소 KIND(업종).');
+      note(wrap, day + ' 마감 기준. 자료: 금융위원회 주식시세정보, 한국거래소 KIND(업종).');
       new ResizeObserver(draw).observe(map);
       draw();
     });
