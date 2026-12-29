@@ -3,8 +3,8 @@ on: {push: {branches: [probe]}}
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - env: {K: "${{ secrets.DATA_GO_KR_KEY }}"}
-        run: ECOS_KEY=sample DATA_GO_KR_KEY="$K" python3 probe.py; echo "@@FILE $(base64 -w0 daily.json)"
+        run: python3 probe.py
