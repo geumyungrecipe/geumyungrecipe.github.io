@@ -72,7 +72,7 @@ def industries():
     for _ in range(3):
         try:
             request = urllib.request.Request(KIND, headers={'User-Agent': 'Mozilla/5.0'})
-            with urllib.request.urlopen(request, timeout=60) as res:
+            with urllib.request.urlopen(request, timeout=20) as res:
                 table = Table()
                 table.feed(res.read().decode('euc-kr', 'replace'))
             head, *rows = [r for r in table.rows if r]
@@ -133,6 +133,15 @@ def main():
         print('::error::빠진 날짜가 있어 다음 실행에서 다시 받습니다:', ', '.join(sorted(missing)))
         return 1
     end = days[-1]
+    iso = lambda d: d and f'{d[:4]}-{d[4:6]}-{d[6:]}'
+    try:
+        with open(OUT, encoding='utf-8') as f:
+            done = json.load(f)['date'] == iso(end)
+    except (OSError, ValueError, KeyError):
+        done = False
+    if done and os.environ.get('GITHUB_EVENT_NAME') == 'schedule':
+        print(end, '자료가 이미 반영되어 있습니다.')
+        return 0
     last = datetime.strptime(end, '%Y%m%d').date()
     rows = rows_of.get(end) or [r for r in fetch_day(key, end) if r.get('mrktCtg') in MIN_ITEMS]
     kinds = industries()
@@ -167,7 +176,6 @@ def main():
                           [float(r.get('fltRt') or 0)] + [total(code, b) for b in bases]])
     if lost:
         print('업종을 정하지 못해 산업재로 넣음:', json.dumps(lost, ensure_ascii=False))
-    iso = lambda d: d and f'{d[:4]}-{d[4:6]}-{d[6:]}'
     before = [d for d in days if d < end]
     write(OUT, {'date': iso(end), 'bases': [iso(before[-1] if before else None)] + [iso(b) for b in bases], 'sectors': SECTORS, 'items': items})
     print(end, len(items), '종목', '기준일', bases)
