@@ -5,6 +5,7 @@
   var DAILY = 'https://geumyungrecipe.github.io/daily.json';
   var FEED = 'https://raw.githubusercontent.com/geumyungrecipe/geumyungrecipe.github.io/data/feed.json';
   var SCHEDULE = 'https://geumyungrecipe.github.io/schedule.json';
+  var HEATMAP = 'https://geumyungrecipe.github.io/heatmap.json';
   var NAVER = 'https://finance.naver.com/';
   var css = '.gl-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}'
     + '.gl-tabs button,.gl-tabs a{font-family:inherit;font-size:16px;font-weight:700;line-height:1.4;border:1px solid #d9d2c3;border-radius:4px;background:#fff;color:#0e1b38!important;padding:11px 18px;cursor:pointer;text-decoration:none!important}'
@@ -43,6 +44,16 @@
     + '.gl-kind{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;border-radius:4px;padding:1px 7px;margin-right:8px;background:#edf0f6;color:#33415f}.gl-kind.earn{background:#f3ead6;color:#6b4c10}.gl-kind.price{background:#fbe9e6;color:#9c2b20}.gl-kind.rate{background:#e4edfb;color:#1d4f9e}'
     + '.events small{white-space:nowrap;color:#5a6377}#menu-schedule .events{padding-left:0}'
     + '.gl-more{display:block;width:100%;font:700 16px/1.4 "Noto Sans KR",sans-serif;border:1px solid #d9d2c3;border-radius:4px;background:#fff;color:#0e1b38;padding:12px;margin:14px 0 0;cursor:pointer}'
+    + '.gl-heat{position:relative}.gl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}'
+    + '.gl-seg{display:flex;border:1px solid #d9d2c3;border-radius:99px;padding:3px;background:#fff}.gl-bar button{font:700 14px/1.4 "Noto Sans KR",sans-serif;border:0;border-radius:99px;background:none;color:#5a6377;padding:7px 13px;cursor:pointer;white-space:nowrap}'
+    + '.gl-bar button:hover{color:#0e1b38}.gl-bar button[aria-pressed=true]{background:#0e1b38;color:#fff}.gl-bar .gl-full{border:1px solid #d9d2c3;background:#fff;color:#0e1b38;padding:10px 16px}'
+    + '.gl-scale{display:flex;margin-left:auto;gap:3px;font-size:12px;color:#5a6377;text-align:center;font-variant-numeric:tabular-nums}.gl-scale i{display:block;width:34px;height:12px}'
+    + '.gl-map{position:relative;height:740px;background:#232733;border-radius:8px;overflow:hidden}.gl-map>*{position:absolute;overflow:hidden;white-space:nowrap}'
+    + '.gl-sector{font-size:13px;font-weight:700;line-height:22px;color:#fff;padding:0 6px}'
+    + '.gl-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:700;line-height:1.25;text-shadow:0 1px 2px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}.gl-cell:hover,.gl-cell.on{box-shadow:inset 0 0 0 2px #fff}'
+    + '.gl-map .gl-tip{z-index:2;pointer-events:none;background:#fff;color:#17203a;border-radius:6px;padding:10px 14px;font-size:14px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.35)}.gl-tip b{display:block;font-size:16px}'
+    + '.gl-heat.full{position:fixed;inset:0;z-index:9999;background:#fff;padding:12px;display:flex;flex-direction:column}.gl-heat.full .gl-map{flex:1;height:auto}.gl-heat.full .gl-note{display:none}'
+    + '@media(max-width:760px){.gl-map{height:1120px}.gl-bar button{padding:7px 10px;font-size:13px}.gl-scale{margin:0}.gl-scale i{width:30px}.gl-heat.full{overflow:auto}}'
     + '@media(max-width:760px){.gl-tiles{grid-template-columns:1fr 1fr}}@media(max-width:560px){.gl-item{grid-template-columns:50px 1fr;padding:12px 14px}.gl-head{padding:12px 14px}}';
 
   function el(tag, cls, text) {
@@ -432,7 +443,150 @@
       note(root, '자료: 한국은행 경제통계시스템. 점선은 10년 평균, 옅은 띠는 평균 ±1 표준편차입니다. 배당수익률은 높을수록 주가가 싼 편입니다. 수출 지수는 달러 수출금액을 지수로 나타낸 값입니다.');
     });
   }
-  var PAGES = { today: today, flash: flash, value: value, feed: function (root) { root.classList.add('gl-fill'); rolling(root); } };
+  /* 주식 히트맵. 자료는 scripts/update_heatmap.py가 만든 heatmap.json입니다.
+     칸 넓이는 시가총액의 제곱근입니다. 시가총액 그대로 그리면 삼성전자와 SK하이닉스가 화면을 거의 다 차지합니다. */
+  function heatmap(root) {
+    var NAMES = [['1일', 3], ['1주', 6], ['1개월', 12], ['3개월', 20], ['6개월', 30], ['올해', 40], ['1년', 50]];
+    var wrap = el('div', 'gl-heat'), bar = el('div', 'gl-bar'), map = el('div', 'gl-map'), scale = el('div', 'gl-scale'), full = el('button', 'gl-full', '전체 화면'), tip = el('div', 'gl-tip');
+    var market = -1, term = 0, d;
+    function choose(list, now, set) {
+      var seg = el('div', 'gl-seg');
+      list.forEach(function (x) {
+        var b = el('button', '', x[0]);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', x[1] === now);
+        b.onclick = function () {
+          [].forEach.call(seg.children, function (c) { c.setAttribute('aria-pressed', c === b); });
+          set(x[1]);
+          draw();
+        };
+        seg.append(b);
+      });
+      bar.append(seg);
+    }
+    function color(rate) {
+      if (rate == null) return '#5b5f6b';
+      var t = Math.max(-1, Math.min(1, rate / NAMES[term][1])), to = t < 0 ? [229, 50, 56] : [31, 160, 74], from = [65, 69, 84];
+      return 'rgb(' + from.map(function (c, i) { return Math.round(c + (to[i] - c) * Math.abs(t)); }).join(',') + ')';
+    }
+    /* 넓이가 큰 순서로 넣으면서 칸이 정사각형에 가깝도록 줄을 나눕니다. */
+    function split(list, x, y, w, h) {
+      var out = [], sum = list.reduce(function (s, i) { return s + i.v; }, 0), k = w * h / sum, at = 0;
+      while (at < list.length) {
+        var side = Math.min(w, h), row = 0, n = at, worst = Infinity;
+        while (n < list.length) {
+          var next = row + list[n].v * k, r = Math.max(side * side * list[at].v * k / (next * next), next * next / (side * side * list[n].v * k));
+          if (r > worst) break;
+          worst = r; row = next; n++;
+        }
+        var thick = row / side, pos = 0;
+        for (; at < n; at++) {
+          var len = list[at].v * k / thick;
+          out.push(w >= h ? [list[at], x, y + pos, thick, len] : [list[at], x + pos, y, len, thick]);
+          pos += len;
+        }
+        if (w >= h) { x += thick; w -= thick; } else { y += thick; h -= thick; }
+      }
+      return out;
+    }
+    /* 두 줄로 나눌 자리. 띄어쓰기나 영문과 한글 사이를 먼저 찾고, 영문 단어 안에서는 자르지 않습니다. */
+    function fold(name) {
+      var best = name.length, score = Infinity;
+      for (var c = 1; c < name.length; c++) {
+        var a = name.charAt(c - 1), b = name.charAt(c), latin = /[\w&.-]/;
+        if (latin.test(a) && latin.test(b)) continue;
+        var s = Math.abs(c - name.length / 2) - (a === ' ' || latin.test(a) !== latin.test(b) ? 1.2 : 0);
+        if (s < score) { score = s; best = c; }
+      }
+      return best;
+    }
+    function put(e, x, y, w, h) {
+      e.style.cssText += 'left:' + x + 'px;top:' + y + 'px;width:' + Math.max(0, w) + 'px;height:' + Math.max(0, h) + 'px;';
+      map.append(e);
+    }
+    function show(e, i) {
+      [].forEach.call(map.querySelectorAll('.on'), function (c) { c.classList.remove('on'); });
+      e.classList.add('on');
+      var r = i[6][term], line = el('span', '', NAMES[term][0] + ' ' + (r == null ? '자료 없음' : pct(r)));
+      line.style.fontWeight = 700;
+      tip.replaceChildren(el('b', '', i[1]), line, ' · ' + fix(i[5], 0) + '원', el('br'), (i[2] ? '코스닥' : '코스피') + ' · 시가총액 ' + (i[4] >= 1e4 ? fix(i[4] / 1e4, 1) + '조' : fix(i[4], 0) + '억') + '원');
+      line.style.color = r > 0 ? '#1a7f3c' : r < 0 ? '#c62f2f' : '';
+      map.append(tip);
+      var x = e.offsetLeft + e.offsetWidth / 2 - tip.offsetWidth / 2, y = e.offsetTop - tip.offsetHeight - 6;
+      tip.style.left = Math.max(4, Math.min(x, map.clientWidth - tip.offsetWidth - 4)) + 'px';
+      tip.style.top = (y < 4 ? Math.min(e.offsetTop + e.offsetHeight + 6, map.clientHeight - tip.offsetHeight - 4) : y) + 'px';
+    }
+    function draw() {
+      var W = map.clientWidth, H = map.clientHeight, small = W < 700, groups = {};
+      if (!d || !W) return;
+      map.replaceChildren();
+      d.items.filter(function (i) { return market < 0 || i[2] === market; }).sort(function (a, b) { return b[4] - a[4]; })
+        .slice(0, Math.max(50, Math.min(170, Math.round(W * H / (small ? 6000 : 6600))))).forEach(function (i) { (groups[i[3]] = groups[i[3]] || []).push({ v: Math.sqrt(i[4]), i: i }); });
+      var sectors = Object.keys(groups).map(function (s) { return { s: s, list: groups[s], v: groups[s].reduce(function (n, x) { return n + x.v; }, 0) }; }).sort(function (a, b) { return b.v - a.v; });
+      split(sectors, 0, 0, W, H).forEach(function (g) {
+        var now = 0, old = 0, title = el('div', 'gl-sector', d.sectors[g[0].s] + ' ');
+        /* 업종 등락률은 화면에 보이는 칸 수와 상관없이 그 업종의 모든 종목으로 셉니다. */
+        d.items.forEach(function (i) { var r = i[6][term]; if (i[3] === +g[0].s && (market < 0 || i[2] === market) && r != null) { now += i[4]; old += i[4] / (1 + r / 100); } });
+        if (old) title.append(pct((now / old - 1) * 100));
+        title.title = title.textContent;
+        title.style.fontSize = Math.max(8, Math.min(13, (g[3] - 12) / (title.textContent.length * .72))) + 'px';
+        put(title, g[1], g[2], g[3], 22);
+        split(g[0].list, g[1], g[2] + 22, g[3], g[4] - 22).forEach(function (c) {
+          var i = c[0].i, r = i[6][term], w = c[3] - 2, h = c[4] - 2, cell = el('div', 'gl-cell');
+          var size = Math.min(24, (w - 6) / (i[1].length * .95), h / 2.7), cut = fold(i[1]), two = Math.min(13, (w - 4) / (Math.max(cut, i[1].length - cut) * .98), h / 4), text = r == null ? '-' : pct(r), lines = [i[1]];
+          /* 이름이 길어 글씨가 너무 작아지면 두 줄로 나눕니다. */
+          if (size < 10 && two > size) { size = two; lines = [i[1].slice(0, cut), i[1].slice(cut)]; }
+          cell.style.background = color(r);
+          cell.setAttribute('role', 'img');
+          cell.setAttribute('aria-label', i[1] + ' ' + text);
+          if (size >= 6.5) {
+            var rate = el('span', '', text);
+            lines.forEach(function (t) { var name = el('span', '', t); name.style.fontSize = size + 'px'; cell.append(name); });
+            rate.style.fontSize = Math.min(Math.max(9, size * .72), (w - 4) / (text.length * .6)) + 'px';
+            cell.append(rate);
+          }
+          cell.onmouseenter = cell.onclick = function () { show(cell, i); };
+          put(cell, c[1] + 1, c[2] + 1, w, h);
+        });
+      });
+      scale.replaceChildren.apply(scale, [-1, -.5, 0, .5, 1].map(function (t) {
+        var v = NAMES[term][1] * t, s = el('span'), i = el('i');
+        i.style.background = color(v);
+        s.append(i, (v > 0 ? '+' : '') + v + '%');
+        return s;
+      }));
+    }
+    function leave() {
+      wrap.classList.remove('full');
+      document.documentElement.style.overflow = '';
+      full.textContent = '전체 화면';
+      if (document.fullscreenElement) document.exitFullscreen();
+    }
+    choose([['전체', -1], ['코스피', 0], ['코스닥', 1]], market, function (v) { market = v; });
+    choose(NAMES.map(function (n, i) { return [n[0], i]; }), term, function (v) { term = v; });
+    full.type = 'button';
+    full.onclick = function () {
+      if (wrap.classList.contains('full')) return leave();
+      wrap.classList.add('full');
+      document.documentElement.style.overflow = 'hidden';
+      full.textContent = '닫기';
+      if (wrap.requestFullscreen) wrap.requestFullscreen().catch(function () {});
+    };
+    document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) leave(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && wrap.classList.contains('full')) leave(); });
+    map.onmouseleave = function () { tip.remove(); [].forEach.call(map.querySelectorAll('.on'), function (c) { c.classList.remove('on'); }); };
+    bar.append(full, scale);
+    wrap.append(bar, map);
+    root.append(wrap);
+    load(HEATMAP).then(function (json) {
+      if (!json || !json.items) { (root.closest('.gl-heat-sec') || root).remove(); return; }
+      d = json;
+      note(wrap, +d.date.slice(5, 7) + '월 ' + +d.date.slice(8) + '일 마감 기준, 하루 한 번 갱신. 여러 종목이 골고루 보이도록 칸 크기 차이를 실제 시가총액 차이보다 줄였습니다. 자료: 금융위원회 주식시세정보, 한국거래소 KIND(업종).');
+      new ResizeObserver(draw).observe(map);
+      draw();
+    });
+  }
+  var PAGES = { heatmap: heatmap, today: today, flash: flash, value: value, feed: function (root) { root.classList.add('gl-fill'); rolling(root); } };
 
   function build(root) {
     var page = PAGES[root.dataset.live];
@@ -542,6 +696,15 @@
     });
   };
   document.head.append(el('style', '', css));
+  /* 블로그 첫 화면의 대문 바로 아래에 히트맵 자리를 만듭니다. */
+  var hero = document.querySelector('.home > .hero');
+  if (hero) {
+    var sec = el('section', 'wrap sec gl-heat-sec'), head = el('div', 'sec-head'), place = el('div');
+    place.dataset.live = 'heatmap';
+    head.append(el('h2', '', '주식 히트맵'));
+    sec.append(head, place);
+    hero.after(sec);
+  }
   window.grLive();
   plan();
 })();

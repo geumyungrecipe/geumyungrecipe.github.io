@@ -1,0 +1,53 @@
+name: 주식 히트맵 갱신
+
+on:
+  schedule:
+    # 자료는 다음 영업일 오후 1시 이후에 올라옵니다. 한국 시간 평일 13:33, 15:33, 18:33
+    - cron: '33 4,6,9 * * 1-5'
+  workflow_dispatch:
+  push:
+    paths: [scripts/update_heatmap.py, scripts/heatmap_sectors.py, .github/workflows/heatmap.yml]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: heatmap-${{ github.ref }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: 모아 둔 날짜별 등락률 가져오기
+        run: |
+          mkdir -p "$RUNNER_TEMP/prices"
+          if git fetch --depth 1 origin prices; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/prices"; fi
+      - name: 히트맵 자료 만들기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          STORE: ${{ runner.temp }}/prices
+        run: python3 scripts/update_heatmap.py
+      - name: 날짜별 등락률 저장 (기록이 쌓이지 않게 커밋 하나만 둠)
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/prices" && [ -d days ] || exit 0
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_WORK_TREE="$PWD" GIT_INDEX_FILE="$RUNNER_TEMP/prices.index"
+          git add -A .
+          git push --force origin "$(git commit-tree "$(git write-tree)" -m '날짜별 등락률'):refs/heads/prices"
+      - name: 바뀌었으면 저장하고 사이트 다시 게시
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add heatmap.json
+          git diff --cached --quiet && exit 0
+          git commit -m "주식 히트맵 자료 갱신"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_NAME" = main ]; then gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds"; fi
