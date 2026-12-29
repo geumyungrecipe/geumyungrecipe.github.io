@@ -2,8 +2,9 @@ name: 주식 히트맵 갱신
 
 on:
   schedule:
-    # 자료는 다음 영업일 오후 1시 이후에 올라옵니다. 한국 시간 평일 13:33, 15:33, 18:33
-    - cron: '33 4,6,9 * * 1-5'
+    # 자료는 다음 영업일 오후 1시 이후에 올라옵니다. 자료 서버 연결이 가끔 막혀 여러 번 시도합니다.
+    # 한국 시간 평일 13:33~18:33 매시간, 20:33, 22:33. 이미 반영된 날은 바로 끝납니다.
+    - cron: '33 4-9,11,13 * * 1-5'
   workflow_dispatch:
   push:
     paths: [scripts/update_heatmap.py, scripts/heatmap_sectors.py, .github/workflows/heatmap.yml]
