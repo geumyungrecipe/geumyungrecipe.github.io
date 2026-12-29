@@ -49,7 +49,7 @@
     + '.gl-bar button:hover{color:#0e1b38}.gl-bar button[aria-pressed=true]{background:#0e1b38;color:#fff}.gl-bar .gl-full{border:1px solid #d9d2c3;background:#fff;color:#0e1b38;padding:10px 16px}'
     + '.gl-scale{display:flex;margin-left:auto;gap:3px;font-size:12px;color:#5a6377;text-align:center;font-variant-numeric:tabular-nums}.gl-scale i{display:block;width:34px;height:12px}'
     + '.gl-map{position:relative;height:760px;overflow:hidden}.gl-map>*{position:absolute;overflow:hidden;white-space:nowrap}'
-    + '.gl-panel{background:#232733;border-radius:6px}.gl-sector{font-size:13px;font-weight:700;line-height:22px;color:#fff;padding:0 6px}'
+    + '.gl-heat-sec h2 small{display:inline-block;font:700 16px/1.5 "Noto Sans KR",sans-serif;letter-spacing:0;color:#8a6420;margin-left:8px}.gl-panel{background:#232733;border-radius:6px}.gl-sector{font-size:13px;font-weight:700;line-height:22px;color:#fff;padding:0 6px}'
     + '.gl-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:700;line-height:1.25;text-shadow:0 1px 2px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}.gl-cell:hover,.gl-cell.on{box-shadow:inset 0 0 0 2px #fff}'
     + '.gl-map .gl-tip{z-index:2;pointer-events:none;background:#fff;color:#17203a;border-radius:6px;padding:10px 14px;font-size:14px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.35)}.gl-tip b{display:block;font-size:16px}'
     + '.gl-heat.full{position:fixed;inset:0;z-index:9999;background:#fff;padding:12px;display:flex;flex-direction:column}.gl-heat.full .gl-map{flex:1;height:auto}.gl-heat.full .gl-note{display:none}'
@@ -585,7 +585,9 @@
     load(HEATMAP).then(function (json) {
       if (!json || !json.items) { (root.closest('.gl-heat-sec') || root).remove(); return; }
       d = json;
-      note(wrap, +d.date.slice(5, 7) + '월 ' + +d.date.slice(8) + '일 마감 기준, 하루 한 번 갱신. 여러 종목이 골고루 보이도록 칸 크기 차이를 실제 시가총액 차이보다 줄였습니다. 자료: 금융위원회 주식시세정보, 한국거래소 KIND(업종).');
+      var title = document.querySelector('.gl-heat-sec h2'), day = +d.date.slice(5, 7) + '월 ' + +d.date.slice(8) + '일';
+      if (title) title.append(' ', el('small', '', day + ' 마감 기준 (오늘 장중 시세 아님)'));
+      note(wrap, day + ' 마감 기준, 하루 한 번 갱신. 여러 종목이 골고루 보이도록 칸 크기 차이를 실제 시가총액 차이보다 줄였습니다. 자료: 금융위원회 주식시세정보, 한국거래소 KIND(업종).');
       new ResizeObserver(draw).observe(map);
       draw();
     });
